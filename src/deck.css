@@ -1,0 +1,232 @@
+/* aui deck styles (appended to theme.css by css.ts): Deck card flow, Decision layout="card", undo toast,
+   confirm sheet v2, preview lightbox. Browser-owned state lives in data-* attributes set by client-deck.js. */
+
+/* every button is at least 44 px tall to the finger, whatever it looks like */
+[data-aui=button]::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
+
+/* ---------------------------------------------------------------- Deck: frame */
+.aui-deck { display: flex; flex-direction: column; min-height: 0; color: var(--aui-fg); }
+.aui-deck[data-open=hash] { display: none; }
+.aui-deck[data-open=hash][data-shown] { display: flex; position: fixed; inset: 0; z-index: 40; background: var(--aui-page); padding-top: env(safe-area-inset-top); padding-bottom: max(16px, calc(env(safe-area-inset-bottom) + var(--aui-kb, 0px))); }
+.aui-deck[data-open=always] { height: calc(100dvh - 52px - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+html.aui-deck-lock, html.aui-deck-lock body { overflow: hidden; }
+
+.aui-deck-bar { display: none; height: 44px; flex: none; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px; }
+.aui-deck[data-open=hash][data-shown] .aui-deck-bar { display: grid; }
+.aui-deck-back { display: inline-flex; align-items: center; gap: 2px; justify-self: start; height: 44px; min-width: 64px; padding-right: 8px; color: var(--aui-accent-ink); font-size: var(--text-body); }
+.aui-deck-title { font-size: var(--text-body); font-weight: var(--aui-w-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50vw; }
+.aui-deck-sync { justify-self: end; display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; font-size: var(--text-meta); color: var(--aui-fg2); }
+.aui-deck-sync > span { display: none; align-items: center; gap: 4px; }
+.aui-deck-sync[data-state=sync] > .s-sync { display: inline-flex; }
+.aui-deck-sync[data-state=fail] > .s-fail { display: inline-flex; color: var(--aui-warn-ink); }
+.aui-deck-sync[data-state=fail] { color: var(--aui-warn-ink); }
+.aui-deck-sync[data-state=fail]::after { content: attr(data-n); }
+
+.aui-deck-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 16px 0; }
+.aui-deck[data-open=always] .aui-deck-body { padding: 0; }
+.aui-deck-list { display: none; }
+.aui-deck-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+
+/* banner (answered elsewhere / not delivered): text comes from data-text */
+.aui-deck-banner { display: none; min-height: 48px; align-items: center; gap: 10px; border-radius: 12px; padding: 8px 8px 8px 12px; font-size: var(--text-meta); font-weight: var(--aui-w-med); }
+.aui-deck-banner[data-kind] { display: flex; }
+.aui-deck-banner::after { content: attr(data-text); order: 1; flex: 1; min-width: 0; }
+.aui-deck-banner > .b-fail, .aui-deck-banner > .b-else { display: none; }
+.aui-deck-banner > button { order: 2; }
+.aui-deck-banner[data-kind=else] { background: var(--aui-accent-soft); color: var(--aui-accent-ink); }
+.aui-deck-banner[data-kind=else] > .b-else { display: inline-flex; }
+.aui-deck-banner[data-kind=fail] { background: var(--aui-warn-soft); color: var(--aui-warn-ink); }
+.aui-deck-banner[data-kind=fail] > .b-fail { display: inline-flex; }
+
+.aui-deck-notify { display: none; align-items: center; gap: 8px; margin-bottom: -8px; }
+.aui-deck[data-from=notify] .aui-deck-notify { display: flex; }
+
+/* head: 「第 9/11 件 · Lumen · 等了 11 天」+ grouped segments */
+.aui-deck-head { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.aui-deck-line { display: none; align-items: center; gap: 0; font-size: var(--text-meta); min-width: 0; white-space: nowrap; }
+.aui-deck-line[data-on] { display: flex; }
+.aui-deck-lines { min-height: 20px; }
+.aui-deck-progress { display: flex; gap: 6px; }
+.aui-deck-pg { display: flex; gap: 3px; min-width: 0; }
+.aui-seg { height: 6px; flex: 1; border-radius: 99px; background: var(--aui-fill-strong); transition: background-color .3s; }
+.aui-seg[data-st=done], .aui-seg[data-cs=done] { background: var(--aui-good); }
+.aui-seg[data-st=later], .aui-seg[data-cs=later] { background: color-mix(in oklab, var(--aui-fg3) 50%, transparent); }
+.aui-seg[data-cs=cur] { background: var(--aui-accent); }
+.aui-seg[data-cs=sync] { background: color-mix(in oklab, var(--aui-accent) 45%, transparent); }
+.aui-seg[data-cs=fail] { background: var(--aui-warn); }
+.aui-seg[data-cs=todo] { background: var(--aui-fill-strong); }
+
+/* stack: the current card + two slivers of the next ones */
+.aui-deck-stack { position: relative; flex: 1; min-height: 0; }
+.aui-deck-sliver { position: absolute; height: 24px; border-radius: 18px 18px 0 0; box-shadow: 0 0 0 1px var(--aui-hair); }
+.aui-deck-sliver.s2 { left: 28px; right: 28px; top: 0; background: color-mix(in oklab, var(--aui-card) 45%, transparent); }
+.aui-deck-sliver.s1 { left: 14px; right: 14px; top: 6px; background: color-mix(in oklab, var(--aui-card) 75%, transparent); border-radius: 19px 19px 0 0; }
+.aui-deck-card { position: absolute; inset: 12px 0 0 0; display: none; flex-direction: column; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.aui-deck-card :is(textarea, input, blockquote, .aui-qsheet-body) { -webkit-user-select: text; user-select: text; }
+@media (min-width: 1024px) { .aui-deck-card { -webkit-user-select: auto; user-select: auto; } }
+.aui-deck-card[data-on] { display: flex; }
+.aui-deck-card > * { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.aui-deck-card > .aui-qcard { margin: 0; }
+.aui-deck-shell > * { height: 100%; }
+.aui-deck-card[data-cs=in] { animation: aui-deck-in 320ms cubic-bezier(.2, .9, .3, 1.2) both; }
+.aui-deck-card[data-cs=back] { animation: aui-deck-back 320ms cubic-bezier(.2, .9, .3, 1.1) both; }
+.aui-deck-card[data-cs=spring] { transition: transform 260ms cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes aui-deck-in { from { transform: scale(.96) translateY(8px); opacity: .6; } to { transform: none; opacity: 1; } }
+@keyframes aui-deck-back { from { transform: translateX(-110%) rotate(-8deg); } to { transform: none; } }
+/* the departing card is a clone outside #aui-root (re-renders can't touch it) */
+.aui-deck-fx { position: fixed; z-index: 45; pointer-events: none; display: flex; flex-direction: column; transition: transform 220ms ease-in, opacity 220ms ease-in; }
+.aui-deck-fx > * { flex: 1; min-height: 0; overflow: hidden; }
+.aui-deck-fx.out { transform: translateX(-110%) rotate(-8deg); opacity: .9; }
+/* swipe hint stamp */
+.aui-deck-stamp { position: absolute; top: 80px; right: 20px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--aui-fg2); border-radius: 12px; background: var(--aui-card); padding: 6px 12px; color: var(--aui-fg2); font-weight: var(--aui-w-strong); transform: rotate(10deg); opacity: 0; pointer-events: none; }
+
+.aui-deck-keys { display: none; }
+.aui-deck kbd, .aui-kbd { display: inline-grid; place-items: center; height: 24px; min-width: 24px; padding: 0 6px; border-radius: 6px; background: var(--aui-fill-strong); font: inherit; font-size: var(--text-meta); font-weight: var(--aui-w-med); color: var(--aui-fg2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .aui-deck-card[data-cs=in], .aui-deck-card[data-cs=back] { animation: none; }
+  .aui-deck-fx { transition: none; }
+  .aui-seg { transition: none; }
+}
+
+/* ---------------------------------------------------------------- Deck: desktop = list + detail */
+@media (min-width: 1024px) {
+  .aui-deck, .aui-deck[data-open=hash], .aui-deck[data-open=hash][data-shown], .aui-deck[data-open=always] { display: flex; position: static; inset: auto; z-index: auto; padding: 0; background: none; height: calc(100dvh - 52px - 40px); min-height: 560px; }
+  .aui-deck[data-open=hash][data-shown] .aui-deck-bar { display: none; }
+  .aui-deck-bar:has(.aui-deck-sync[data-state]) { display: grid !important; height: 28px; }
+  .aui-deck-back, .aui-deck-title { visibility: hidden; }
+  .aui-deck-body { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; padding: 0; }
+  .aui-deck-list { display: block; overflow-y: auto; border-radius: var(--aui-radius-card); background: var(--aui-card); box-shadow: var(--aui-shadow-card); padding: 4px 0 8px; }
+  .aui-deck-row:hover { background: var(--aui-fill); }
+  .aui-deck-row[data-on] { background: var(--aui-accent-soft); }
+  .aui-deck-row-ok { display: none; }
+  .aui-deck-row[data-st=done] .aui-deck-row-ok, .aui-deck-row[data-cs=done] .aui-deck-row-ok { display: inline-flex; }
+  .aui-deck-row[data-st=done] > span:nth-child(2), .aui-deck-row[data-cs=done] > span:nth-child(2) { color: var(--aui-fg2); }
+  .aui-deck-row[data-st=later], .aui-deck-row[data-cs=later] { opacity: .55; }
+  .aui-deck-main { gap: 12px; }
+  .aui-deck-notify { margin-bottom: 0; }
+  .aui-deck-sliver { display: none; }
+  .aui-deck-card { inset: 0; touch-action: auto; }
+  .aui-deck-card > .aui-qcard { padding: 24px; gap: 14px; }
+  .aui-deck-keys { display: flex; flex-wrap: wrap; gap: 16px; font-size: var(--text-meta); color: var(--aui-fg2); flex: none; }
+  .aui-deck-keys > span { display: inline-flex; align-items: center; gap: 4px; }
+}
+
+/* ---------------------------------------------------------------- Decision layout="card" */
+.aui-qcard { overflow-wrap: anywhere; }
+.aui-qcard textarea { field-sizing: content; max-height: 7.5rem; }
+.aui-qopt[disabled] { cursor: default; opacity: .45; }
+.aui-qopt:focus-visible { box-shadow: var(--aui-ring); }
+/* 0 ms after a pick: the button turns green「已选 · 5 秒内可撤销」, the rest fade */
+.aui-qopt[data-picked] { background: var(--aui-good) !important; color: #fff !important; }
+.aui-qopt[data-picked] .aui-qsub, .aui-qopt[data-picked] .aui-qtag, .aui-qopt[data-picked] .aui-qnum { display: none; }
+.aui-qopt[data-picked] .aui-qdone { display: block; color: rgb(255 255 255 / .9); }
+.aui-qopt[data-picked] .aui-qcheck { display: inline-flex; }
+.aui-qcard[data-busy] .aui-qopt:not([data-picked]), .aui-qcard[data-busy] .aui-qfoot { opacity: .45; pointer-events: none; }
+.aui-qcard[data-closed] { box-shadow: 0 0 0 1px var(--aui-hair); }
+.aui-qthumbs { scrollbar-width: none; }
+.aui-qthumbs::-webkit-scrollbar { display: none; }
+.aui-pv-in { pointer-events: none; }
+/* 其他意见: focused → options give way to「附在哪」+ a 3-line box + send */
+.aui-qcard[data-noting] :is(.aui-qcost, .aui-qsince, .aui-qbody, .aui-qthumbs, .aui-qopts, .aui-qtext, .aui-qlater) { display: none !important; }
+.aui-qcard[data-noting] .aui-qattach { display: flex; }
+.aui-qcard[data-noting] .aui-qsend { display: grid; }
+.aui-qcard[data-noting] .aui-qnote { box-shadow: 0 0 0 2px var(--aui-accent); }
+.aui-qcard[data-noting] .aui-qnote textarea { min-height: 76px; }
+
+/* action sheets inside a card (更多选项 / 稍后 / 原话和链接): <details>, no script needed */
+.aui-qsheet > summary { list-style: none; cursor: pointer; }
+.aui-qsheet > summary::-webkit-details-marker { display: none; }
+.aui-qsheet > .aui-qsheet-body { display: none; }
+.aui-qsheet[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / .36); cursor: default; }
+.aui-qsheet[open] > .aui-qsheet-body { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; max-height: 75dvh; overflow-y: auto; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--aui-overlay); box-shadow: var(--aui-shadow-pop); color: var(--aui-fg); text-align: left; font-weight: var(--aui-w-reg); font-size: var(--text-body); cursor: auto; }
+.aui-qsheet-actions[open] > .aui-qsheet-body { left: 12px; right: 12px; bottom: 0; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); background: none; box-shadow: none; border-radius: 0; }
+.aui-qsheet-actions .aui-qsheet-body > div > button:first-of-type { border-top-width: 1px; }
+.aui-qrest[open] > .aui-qsheet-body .aui-qopt { flex: none; }
+@media (min-width: 641px) {
+  .aui-qsheet[open] > .aui-qsheet-body { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: 28rem; border-radius: 18px; padding: 20px; }
+  .aui-qsheet-actions[open] > .aui-qsheet-body { width: 24rem; padding: 0; }
+}
+
+/* ---------------------------------------------------------------- undo toast: text +「撤销」+ shrinking bar */
+.aui-utoast { position: fixed; bottom: calc(var(--aui-tabbar-h, 0px) + 12px + env(safe-area-inset-bottom)); /* thumb zone: 撤销 must be reachable */ left: 50%; transform: translateX(-50%); z-index: 55; width: min(30rem, calc(100vw - 24px)); overflow: hidden; border-radius: 14px; background: var(--aui-overlay); color: var(--aui-fg); box-shadow: 0 8px 28px rgb(0 0 0 / .18), 0 0 0 1px var(--aui-hair); }
+.aui-utoast[hidden] { display: none; }
+.aui-utoast .row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 8px 6px 14px; }
+.aui-utoast .ic { display: inline-flex; color: var(--aui-good-ink); }
+.aui-utoast.undone .ic { color: var(--aui-fg2); }
+.aui-utoast .msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body); }
+.aui-utoast .undo { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--aui-fill); color: var(--aui-fg); font-size: var(--text-body); font-weight: var(--aui-w-med); }
+.aui-utoast .undo[hidden] { display: none; }
+.aui-utoast .bar { height: 3px; background: var(--aui-fill); }
+.aui-utoast .bar > i { display: block; height: 100%; background: var(--aui-accent); transform-origin: left; }
+@media (max-width: 640px) { .aui-utoast { left: 12px; right: 12px; transform: none; width: auto; } }
+
+/* ---------------------------------------------------------------- confirm sheet v2 (client.js confirmBox) */
+.aui-sheet .ic.round { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px; flex: none; margin-top: 0; }
+.aui-sheet .ic.round.bad { background: var(--aui-bad-soft); color: var(--aui-bad-ink); }
+.aui-sheet .ic.round.warn { background: var(--aui-warn-soft); color: var(--aui-warn-ink); }
+.aui-sheet-text .tt { margin: 0; font-size: var(--text-body); line-height: 1.45; font-weight: var(--aui-w-strong); text-wrap: pretty; }
+.aui-sheet-text .tt + .t { margin-top: 4px; font-size: var(--text-meta); font-weight: var(--aui-w-reg); color: var(--aui-fg2); }
+.aui-sheet-pick { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--aui-fill); font-size: var(--text-meta); }
+.aui-sheet-pick .k { color: var(--aui-fg2); }
+.aui-sheet-pick .v { font-weight: var(--aui-w-med); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aui-sheet-undo { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: var(--text-meta); color: var(--aui-fg2); }
+.aui-sheet-pick[hidden], .aui-sheet-undo[hidden] { display: none; }
+@media (max-width: 640px) {
+  .aui-sheet-actions { flex-direction: column-reverse; gap: 8px; margin-top: 16px; }
+  .aui-sheet-actions button { height: 52px; }
+  .aui-sheet-actions .ok { flex: none; border-radius: 14px; }
+  .aui-sheet-actions .no { display: block; height: 44px; border-radius: 12px; }
+  .aui-sheet .x { display: none; }
+}
+
+/* ---------------------------------------------------------------- preview lightbox */
+.aui-lb { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: #000; color: #fff; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); touch-action: pan-y; }
+.aui-lb .top { display: flex; align-items: center; gap: 8px; height: 56px; padding: 8px 12px 0; flex: none; }
+.aui-lb .x { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px; background: rgb(255 255 255 / .15); flex: none; }
+.aui-lb .ttl { flex: 1; min-width: 0; text-align: center; font-size: var(--text-body); font-weight: var(--aui-w-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aui-lb .rec { width: 44px; flex: none; display: flex; justify-content: flex-end; }
+.aui-lb .rec > span { border-radius: 99px; background: var(--aui-accent); color: var(--aui-on-accent); padding: 2px 8px; font-size: var(--text-meta); font-weight: var(--aui-w-med); white-space: nowrap; }
+.aui-lb .stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.aui-lb .frame { overflow: hidden; border-radius: 16px; box-shadow: 0 0 0 1px rgb(255 255 255 / .2); background: var(--aui-page); color: var(--aui-fg); }
+.aui-lb .frame > .in { transform-origin: top left; pointer-events: none; }
+.aui-lb .frame > img { display: block; max-width: calc(100vw - 96px); max-height: 100%; object-fit: contain; }
+.aui-lb .nav { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; color: rgb(255 255 255 / .7); }
+.aui-lb .nav.l { left: 4px; } .aui-lb .nav.r { right: 4px; }
+.aui-lb .nav[disabled] { opacity: .25; }
+.aui-lb .dots { display: flex; justify-content: center; gap: 8px; padding: 12px 0; flex: none; }
+.aui-lb .dots > i { width: 8px; height: 8px; border-radius: 99px; background: rgb(255 255 255 / .35); }
+.aui-lb .dots > i.on { background: #fff; }
+.aui-lb .foot { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 20px; flex: none; }
+.aui-lb .sub { text-align: center; font-size: var(--text-meta); color: rgb(255 255 255 / .75); min-height: 20px; }
+.aui-lb .pick { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 14px; background: var(--aui-accent); color: var(--aui-on-accent); font-size: var(--text-body); font-weight: var(--aui-w-strong); padding: 0 16px; }
+.aui-lb .pick > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 1024px) { .aui-lb .foot { width: 28rem; margin: 0 auto; } }
+
+/* DeckNext with nothing left: "完成这一轮" instead of "继续（还剩 0 件）" */
+.aui-deck-next-none { display: none; }
+[data-aui-deck-next][data-default][data-none] .aui-deck-next-none { display: inline; }
+[data-aui-deck-next][data-default][data-none] .aui-deck-next-text { display: none; }
+/* inside a full-screen deck the undo toast sits over the deck's own top bar, not over the progress row below it */
+/* above a Dock's primary button (it sits over the tab bar) */
+html:has(.aui-dock) .aui-utoast { bottom: calc(var(--aui-tabbar-h, 0px) + 80px + env(safe-area-inset-bottom)); }
+/* in a full-screen deck the toast covers the low-priority bottom row (其他意见 / 跳过 / 稍后), not the options or the back button */
+html.aui-deck-lock .aui-utoast { bottom: calc(env(safe-area-inset-bottom) + 8px); }
+html.aui-deck-lock .aui-utoast .row { min-height: 52px; }
+@media (min-width: 1024px) {
+  /* desktop: no thumb to reach for — the top-right corner, clear of the options, the list and the page content */
+  .aui-utoast, html.aui-deck-lock .aui-utoast, html:has(.aui-dock) .aui-utoast { top: calc(52px + 12px); bottom: auto; left: auto; right: 24px; transform: none; width: min(26rem, calc(100vw - 48px)); }
+  .aui-utoast .msg { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+/* answered, logged, inside the undo window: neutral until the Agent can have it */
+.aui-seg[data-cs=held] { background: color-mix(in oklab, var(--aui-accent) 45%, transparent); }
+/* dark confirm sheet: 取消 and 你选的 need their own surface on the overlay */
+@media (prefers-color-scheme: dark) {
+  .aui-sheet-actions .no, .aui-sheet-pick { background: var(--aui-fill-strong); }
+}
+/* a card that just slid in ignores taps for 0.5 s (client-deck.js data-guard) */
+.aui-qcard[data-guard] .aui-qopt, .aui-qcard[data-guard] .aui-qfoot { pointer-events: none; }
+/* while the undo toast shows in a full-screen deck, the card's bottom row (其他意见 / 跳过 / 稍后) moves up above it,
+   so nothing of the new card is covered and 撤销 never sits where 稍后 was */
+html.aui-deck-lock.aui-utoast-on .aui-deck[data-shown] { padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 64px); transition: padding-bottom 180ms ease-out; }
+html.aui-deck-lock .aui-deck[data-shown] { transition: padding-bottom 180ms ease-out; }

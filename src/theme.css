@@ -1,0 +1,293 @@
+/* aui theme. Override any --aui-* variable with `export const theme = {...}` in a page or ~/.aui/theme.css. */
+@import "tailwindcss";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  /* four background layers: page / section / card / overlay, 1–3% lightness apart */
+  --color-page: var(--aui-page);
+  --color-card: var(--aui-card);
+  --color-fill: var(--aui-fill);          /* containers & inputs inside a card: 2–3% darker than the card */
+  --color-fill-strong: var(--aui-fill-strong); /* hover / selected */
+  --color-overlay: var(--aui-overlay);
+  --color-fg: var(--aui-fg);
+  --color-fg2: var(--aui-fg2);
+  --color-fg3: var(--aui-fg3);
+  --color-hair: var(--aui-hair);
+  --color-accent: var(--aui-accent);
+  --color-accent-ink: var(--aui-accent-ink);
+  --color-on-accent: var(--aui-on-accent);
+  --color-good: var(--aui-good);
+  --color-warn: var(--aui-warn);
+  --color-bad: var(--aui-bad);
+  --color-good-ink: var(--aui-good-ink);
+  --color-warn-ink: var(--aui-warn-ink);
+  --color-bad-ink: var(--aui-bad-ink);
+  --color-good-soft: var(--aui-good-soft);
+  --color-warn-soft: var(--aui-warn-soft);
+  --color-bad-soft: var(--aui-bad-soft);
+  --color-accent-soft: var(--aui-accent-soft);
+  --color-s1: var(--aui-s1);
+  --color-s2: var(--aui-s2);
+  --color-s3: var(--aui-s3);
+  --color-s4: var(--aui-s4);
+  /* v1 names kept as aliases */
+  --color-bg: var(--aui-page);
+  --color-surface: var(--aui-card);
+  --color-sunken: var(--aui-fill);
+  --color-muted: var(--aui-fg2);
+  --color-line: var(--aui-hair);
+  --color-info: var(--aui-accent);
+  --color-s5: var(--aui-s5);
+  --color-s6: var(--aui-s6);
+  --color-s7: var(--aui-s7);
+  --color-s8: var(--aui-s8);
+  --radius-card: var(--aui-radius-card);
+  --radius-ctl: var(--aui-radius-ctl);
+  --font-sans: "Inter var", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* 4 text sizes + one figure size (phone type spec: at most 3 sizes per screen; 12 only for timestamps / axes) */
+  --text-title: 1.375rem;   --text-title--line-height: 1.875rem;  /* 22 one-line conclusion at the top */
+  --text-body: 1rem;        --text-body--line-height: 1.5rem;     /* 16 titles, body, controls */
+  --text-meta: 0.875rem;    --text-meta--line-height: 1.25rem;    /* 14 secondary */
+  --text-tiny: 0.75rem;     --text-tiny--line-height: 1rem;       /* 12 timestamps, axes, badges */
+  --text-figure: 2rem;      --text-figure--line-height: 2.375rem; /* 32 key figures */
+  --font-weight-reg: var(--aui-w-reg);
+  --font-weight-med: var(--aui-w-med);
+  --font-weight-strong: var(--aui-w-strong);
+}
+
+:root {
+  /* the type scale as plain variables too (the @theme inline tokens above exist only inside Tailwind utilities) */
+  --text-title: 1.375rem; --text-body: 1rem; --text-meta: 0.875rem; --text-tiny: 0.75rem; --text-figure: 2rem;
+  color-scheme: light;
+  --aui-page: #f2f2f0;
+  --aui-card: #ffffff;
+  --aui-fill: #f3f3f1;
+  --aui-fill-strong: #e8e8e5;
+  --aui-overlay: #ffffff;
+  --aui-fg: #1c1c1b;
+  --aui-fg2: #5c5c58;
+  --aui-fg3: #8a8a85;
+  --aui-hair: rgb(0 0 0 / 0.07);
+  --aui-accent: #2266d4;
+  --aui-accent-ink: #1d5bbf;
+  --aui-on-accent: #ffffff;
+  --aui-accent-soft: #e8f0fc;
+  --aui-good: #16a34a;
+  --aui-warn: #f59e0b;
+  --aui-bad: #dc2626;
+  --aui-good-ink: #15803d;
+  --aui-warn-ink: #b45309;
+  --aui-bad-ink: #b91c1c;
+  --aui-good-soft: #e9f7ee;
+  --aui-warn-soft: #fef4e2;
+  --aui-bad-soft: #fdecec;
+  --aui-s1: #257de0;
+  --aui-s2: #f47230;
+  --aui-s3: #00b894;
+  --aui-s4: #f2a600;
+  --aui-s5: #ee7fac;
+  --aui-s6: #008a17;
+  --aui-s7: #6a4ce2;
+  --aui-s8: #ec4647;
+  --aui-radius-card: 16px;
+  --aui-radius-ctl: 10px;
+  --aui-w-reg: 400;
+  --aui-w-med: 500;
+  --aui-w-strong: 600;
+  --aui-ring: 0 0 0 1px rgb(34 102 212 / 0.45), 0 0 0 4px rgb(34 102 212 / 0.14);
+  --aui-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
+  --aui-shadow-pop: 0 10px 30px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --aui-page: #0e0e0f;
+    --aui-card: #18181a;
+    --aui-fill: #222225;
+    --aui-fill-strong: #2c2c30;
+    --aui-overlay: #232326;
+    --aui-fg: #ececec;
+    --aui-fg2: #a6a6a3;
+    --aui-fg3: #74746f;
+    --aui-hair: rgb(255 255 255 / 0.07);
+    --aui-accent: #3571d9; /* white text on it ≥ 4.5:1 */
+    --aui-accent-ink: #7aacf5;
+    --aui-on-accent: #ffffff;
+    --aui-accent-soft: #1b2a42;
+    --aui-good: #22c55e;
+    --aui-warn: #f5a524;
+    --aui-bad: #ef4444;
+    --aui-good-ink: #4ade80;
+    --aui-warn-ink: #fbbf24;
+    --aui-bad-ink: #f87171;
+    --aui-good-soft: #15291c;
+    --aui-warn-soft: #2e2410;
+    --aui-bad-soft: #321717;
+    --aui-s1: #338ced;
+    --aui-s2: #e76624;
+    --aui-s3: #00a888;
+    --aui-s4: #d28e05;
+    --aui-s5: #e24d8b;
+    --aui-s6: #0aac23;
+    --aui-s7: #9887ef;
+    --aui-s8: #eb6263;
+    /* dark: light text looks heavier, so body goes down a little. Medium / strong stay at 500 / 600: CJK fonts with only
+       regular + bold (Noto CJK, many Android builds) round 460 / 560 down to regular and the headings lose their weight. */
+    --aui-w-reg: 360;
+    --aui-w-med: 500;
+    --aui-w-strong: 600;
+    --aui-ring: 0 0 0 1px rgb(76 143 240 / 0.6), 0 0 0 4px rgb(76 143 240 / 0.18);
+    --aui-shadow-card: 0 0 #0000; /* not `none`: it is combined with ring shadows, and `none` would void them */
+    --aui-shadow-pop: 0 12px 36px rgb(0 0 0 / 0.5);
+  }
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--aui-page); color: var(--aui-fg); font-family: var(--font-sans); font-weight: var(--aui-w-reg); font-size: var(--text-body); line-height: var(--text-body--line-height); -webkit-font-smoothing: antialiased; }
+p, li, dd { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
+.num { font-variant-numeric: tabular-nums; }
+svg.icon { flex: none; vertical-align: -0.125em; } /* icons sit 0.125em lower next to text */
+
+/* focus: no outline, a double ring */
+.ring-focus:focus, .ring-focus:focus-visible, .ring-focus:focus-within { outline: none; box-shadow: var(--aui-ring); }
+input:focus, textarea:focus, select:focus, button:focus { outline: none; }
+button:focus-visible, a:focus-visible, label:has(input:focus-visible) > span { outline: none; box-shadow: var(--aui-ring); }
+
+/* top bar */
+/* 52px under the status bar / notch (viewport-fit=cover): the inset is added, not taken from the 52px */
+.aui-bar { position: sticky; top: 0; z-index: 20; height: calc(52px + env(safe-area-inset-top)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  background: color-mix(in oklab, var(--aui-page) 82%, transparent); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); }
+.aui-bar .back { display: inline-flex; align-items: center; gap: 2px; color: var(--aui-accent-ink); font-size: var(--text-body); text-decoration: none; justify-self: start; height: 44px; padding-right: 6px; }
+.aui-bar .title { font-weight: var(--aui-w-strong); font-size: var(--text-body); max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aui-bar .live { justify-self: end; display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-tiny); color: var(--aui-fg3); font-variant-numeric: tabular-nums; }
+.aui-bar .live i { width: 7px; height: 7px; border-radius: 99px; background: var(--aui-good); box-shadow: 0 0 0 3px color-mix(in oklab, var(--aui-good) 22%, transparent); }
+.aui-bar .live.off { color: var(--aui-warn-ink); }
+
+/* toast: one kind, top center, floating surface */
+.aui-toast { position: fixed; top: calc(60px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 8px 8px 14px;
+  background: var(--aui-overlay); color: var(--aui-fg); border-radius: 14px; box-shadow: var(--aui-shadow-pop); font-size: var(--text-meta); max-width: min(30rem, calc(100vw - 24px)); width: max-content; }
+@media (max-width: 640px) { .aui-toast { left: 12px; right: 12px; transform: none; width: auto; } }
+
+/* bottom sheet (phone) / modal (desktop) */
+.aui-scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.36); z-index: 60; }
+.aui-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: var(--aui-overlay); border-radius: 20px 20px 0 0; padding: 8px 20px calc(20px + env(safe-area-inset-bottom)); box-shadow: var(--aui-shadow-pop); }
+.aui-sheet .handle { width: 36px; height: 4px; border-radius: 99px; background: var(--aui-fill-strong); margin: 0 auto 10px; }
+@media (min-width: 641px) { .aui-sheet { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: 26rem; border-radius: 18px; padding: 22px; } .aui-sheet .handle { display: none; } }
+
+/* spinner */
+@keyframes v2spin { to { transform: rotate(360deg); } }
+.spin { animation: v2spin 0.8s linear infinite; }
+
+/* collapse: grid 0fr -> 1fr */
+.aui-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms ease; }
+.aui-collapse[open], details[open] > .aui-collapse { grid-template-rows: 1fr; }
+.aui-collapse > div { overflow: hidden; }
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+
+/* markdown */
+.aui-md { line-height: 1.6; overflow-wrap: anywhere; }
+.aui-md > * + * { margin-top: .65em; }
+.aui-md h1, .aui-md h2 { font-size: var(--text-body); font-weight: var(--aui-w-strong); margin-top: 1.1em; }
+.aui-md h3 { font-size: var(--text-body); font-weight: var(--aui-w-med); }
+.aui-md ul { list-style: disc; padding-left: 1.2rem; } .aui-md ol { list-style: decimal; padding-left: 1.2rem; }
+.aui-md li::marker { color: var(--aui-fg3); }
+.aui-md a { color: var(--aui-accent-ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); }
+.aui-md code { font-family: var(--font-mono); font-size: .86em; background: var(--aui-fill); padding: .1em .38em; border-radius: 6px; }
+.aui-md pre { background: var(--aui-fill); padding: 12px 14px; border-radius: var(--aui-radius-ctl); overflow-x: auto; font-size: var(--text-meta); }
+.aui-md pre code { background: none; padding: 0; }
+.aui-md blockquote { border-left: 3px solid var(--aui-fill-strong); padding-left: 12px; color: var(--aui-fg2); }
+.aui-md table { border-collapse: collapse; font-size: var(--text-meta); }
+.aui-md th { text-align: left; color: var(--aui-fg3); font-weight: var(--aui-w-med); font-size: var(--text-tiny); }
+.aui-md th, .aui-md td { padding: 6px 10px; border-bottom: 1px solid var(--aui-hair); }
+
+/* charts */
+.aui-chart text { fill: var(--aui-fg3); font-size: 12px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.aui-chart .grid { stroke: var(--aui-hair); stroke-width: 1; }
+.aui-chart g.pt .tip { opacity: 0; } .aui-chart g.pt.aui-tip-on .tip { opacity: 1; } /* tap / hover: client-charts.js */
+
+/* live bar states are set by the client */
+.aui-bar .live .off-only { display: none; }
+.aui-bar.off .live { color: var(--aui-warn-ink); }
+.aui-bar.off .live i { display: none; }
+.aui-bar.off .live .off-only { display: inline-flex; }
+.aui-bar.off .live .on-only { display: none; }
+.aui-bar .icon-btn { justify-self: start; }
+[data-aui-busy] { pointer-events: none; }
+[data-aui-busy] > .aui-spin-slot { display: inline-flex; }
+.aui-spin-slot { display: none; }
+[aria-busy="true"] .aui-spin-slot, [data-aui-busy] .aui-spin-slot { display: inline-flex; }
+[data-aui-busy] > svg.icon:not(.spin) { display: none; }
+
+/* pan & zoom surfaces (maps, diagrams): see map.css */
+
+/* drag & drop */
+[data-aui-drag] { cursor: grab; touch-action: none; }
+[data-aui-drag].aui-picked { box-shadow: var(--aui-ring); }
+[data-aui-drop].aui-over, body.aui-moving [data-aui-drop]:hover { background: var(--aui-accent-soft) !important; box-shadow: inset 0 0 0 1.5px var(--aui-accent); }
+body.aui-moving [data-aui-drop] { outline: 1px dashed color-mix(in oklab, var(--aui-accent) 40%, transparent); outline-offset: -2px; }
+
+/* diagram animation (architecture changes) */
+@keyframes aui-pop-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes aui-fade-out { from { opacity: 1; } to { opacity: .15; } }
+@keyframes aui-draw { from { stroke-dashoffset: var(--len, 400); } to { stroke-dashoffset: 0; } }
+.aui-anim .added { animation: aui-pop-in 600ms cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0ms); transform-box: fill-box; transform-origin: center; }
+.aui-anim .removed { animation: aui-fade-out 700ms ease both; animation-delay: var(--d, 0ms); }
+.aui-anim path.added { stroke-dasharray: var(--len, 400); animation: aui-draw 700ms ease both; animation-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) { .aui-anim * { animation: none !important; } }
+
+/* toast action, confirm sheet internals */
+.aui-toast[hidden] { display: none; }
+.aui-toast .ic { display: inline-flex; }
+.aui-toast-btn { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--aui-fill); color: var(--aui-fg); font-weight: var(--aui-w-med); font-size: var(--text-meta); }
+.aui-sheet-head { display: flex; align-items: flex-start; gap: 12px; }
+.aui-sheet-head .ic { margin-top: 1px; display: inline-flex; }
+.aui-sheet-text { flex: 1; min-width: 0; }
+.aui-sheet-text .t { font-size: var(--text-body); line-height: 1.45; font-weight: var(--aui-w-med); white-space: pre-wrap; margin: 0; }
+.aui-sheet .x { color: var(--aui-fg3); display: inline-flex; padding: 2px; border-radius: 6px; }
+.aui-sheet-actions { display: flex; gap: 8px; margin-top: 20px; }
+.aui-sheet-actions button { height: 48px; border-radius: var(--aui-radius-ctl); font-size: var(--text-body); padding: 0 18px; }
+.aui-sheet-actions .no { display: none; background: var(--aui-fill); color: var(--aui-fg); font-weight: var(--aui-w-med); }
+.aui-sheet-actions .ok { flex: 1; background: var(--aui-accent); color: var(--aui-on-accent); font-weight: var(--aui-w-strong); }
+.aui-sheet-actions .ok.danger { background: var(--aui-bad); color: #fff; }
+@media (min-width: 641px) {
+  .aui-sheet .x { display: none; }
+  .aui-sheet-actions { justify-content: flex-end; }
+  .aui-sheet-actions button { height: 40px; }
+  .aui-sheet-actions .no { display: inline-block; }
+  .aui-sheet-actions .ok { flex: none; }
+}
+
+/* range slider */
+.aui-range { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; }
+.aui-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: var(--aui-fill-strong); }
+.aui-range::-moz-range-track { height: 6px; border-radius: 99px; background: var(--aui-fill-strong); }
+.aui-range::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35), 0 0 0 1px rgb(0 0 0 / .08), inset 0 0 0 7px var(--aui-accent); }
+.aui-range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35), inset 0 0 0 7px var(--aui-accent); }
+.aui-range:focus-visible::-webkit-slider-thumb { box-shadow: var(--aui-ring); }
+
+/* error card under the bar */
+.aui-err { margin: 12px 16px 0; }
+.aui-err[hidden] { display: none; }
+
+/* horizontal scroll hint: shadows on the edges that can still scroll */
+.aui-scrollx { background: linear-gradient(to right, var(--aui-card) 30%, transparent), linear-gradient(to left, var(--aui-card) 30%, transparent) 100% 0, radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / .12), transparent), radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .12), transparent) 100% 0; background-repeat: no-repeat; background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%; background-attachment: local, local, scroll, scroll; }
+
+/* while dragging, calendar events don't block the drop cells under them */
+body.aui-moving .aui-ev { pointer-events: none; opacity: .7; }
+
+/* inside an overlay (Sheet) containers need one more step of contrast in dark mode */
+@media (prefers-color-scheme: dark) { [data-aui=sheet] { --aui-fill: #2b2b2f; --aui-fill-strong: #36363b; } }
+
+/* a page whose new version failed keeps showing the last good one: the error floats as a dismissible notice */
+.aui-err-x { display: none; }
+.aui-err.aui-err-float { position: fixed; z-index: 58; left: 12px; right: 12px; bottom: calc(var(--aui-tabbar-h, 0px) + 12px + env(safe-area-inset-bottom)); margin: 0; max-width: 30rem; box-shadow: var(--aui-shadow-pop); border-radius: var(--aui-radius-ctl); }
+@media (min-width: 1024px) { .aui-err.aui-err-float { left: auto; right: 20px; bottom: 20px; } }
+.aui-err.aui-err-float > div { background: var(--aui-overlay); color: var(--aui-fg); box-shadow: inset 3px 0 0 var(--aui-bad); }
+.aui-err.aui-err-float .text-body { color: var(--aui-bad-ink); }
+.aui-err.aui-err-float [data-err-retry] { display: none; }
+.aui-err.aui-err-float .aui-err-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -4px -6px 0 0; color: var(--aui-fg3); border-radius: 8px; }

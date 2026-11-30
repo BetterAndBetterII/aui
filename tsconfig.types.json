@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "build/dts",
+    "rootDir": "src",
+    "skipLibCheck": true,
+    "strict": false,
+    "types": ["bun"],
+    "jsx": "react",
+    "allowImportingTsExtensions": true
+  },
+  "files": ["src/index.ts", "src/jsx-runtime.ts", "src/env.d.ts"]
+}

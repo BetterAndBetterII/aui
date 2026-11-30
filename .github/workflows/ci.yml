@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUN_VERSION: "1.4.4"
+
+jobs:
+  test:
+    name: test, type check, build smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - name: Type check
+        run: bun run check
+      - name: Unit tests
+        run: bun test
+      - name: Build (linux-x64)
+        run: scripts/build.sh linux-x64
+      - name: Smoke test the binary
+        env:
+          AUI_HOME: ${{ runner.temp }}/aui-home
+        run: |
+          dist/aui version
+          dist/aui --help >/dev/null
+          dist/aui new smoke --template dashboard --dir "$RUNNER_TEMP/pages"
+          dist/aui check --no-shot "$RUNNER_TEMP/pages/smoke.tsx" examples/decisions.tsx
+      - name: Check install.sh syntax
+        run: sh -n install.sh

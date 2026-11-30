@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build and publish, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: "1.4.4"
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: linux-x64, os: ubuntu-latest, run: native }
+          - { target: linux-arm64, os: ubuntu-24.04-arm, run: native }
+          - { target: darwin-arm64, os: macos-latest, run: native }
+          - { target: darwin-x64, os: macos-latest, run: rosetta }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Tag matches the version in the code
+        shell: bash
+        run: |
+          v=$(sed -n 's/^export const VERSION = "\(.*\)";/\1/p' src/home.ts)
+          p=$(sed -n 's/^  "version": "\(.*\)",/\1/p' package.json)
+          echo "tag $TAG · src/home.ts $v · package.json $p"
+          [ "$TAG" = "v$v" ] && [ "$v" = "$p" ] || { echo "::error::tag $TAG does not match VERSION $v / package.json $p"; exit 1; }
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - name: Build
+        run: scripts/build.sh ${{ matrix.target }}
+      - name: Smoke test
+        shell: bash
+        env:
+          AUI_HOME: ${{ runner.temp }}/aui-home
+        run: |
+          bin=dist/aui-${{ matrix.target }}
+          file "$bin"
+          if [ "${{ matrix.run }}" = rosetta ]; then
+            if arch -x86_64 /usr/bin/true 2>/dev/null; then run() { arch -x86_64 "$@"; }
+            else echo "::warning::Rosetta not available; skipping the x64 run test"; exit 0; fi
+          else run() { "$@"; }; fi
+          out=$(run "$bin" version); echo "$out"
+          case "$out" in *"${TAG#v}"*) ;; *) echo "::error::binary reports '$out', expected ${TAG#v}"; exit 1 ;; esac
+          run "$bin" check --no-shot examples/decisions.tsx templates/decisions.tsx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aui-${{ matrix.target }}
+          path: dist/aui-${{ matrix.target }}
+          if-no-files-found: error
+
+  publish:
+    name: publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: aui-*
+          merge-multiple: true
+      - name: Package skill, install script and checksums
+        run: |
+          mkdir -p out
+          cp artifacts/aui-* out/
+          chmod 755 out/aui-*
+          tar -czf out/aui-skill.tar.gz -C skills aui
+          cp install.sh out/install.sh
+          cd out
+          sha256sum aui-linux-x64 aui-linux-arm64 aui-darwin-arm64 aui-darwin-x64 aui-skill.tar.gz install.sh > SHA256SUMS
+          cat SHA256SUMS
+          ls -l
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --verify-tag --generate-notes --title "aui $TAG"
+          fi

@@ -1,0 +1,288 @@
+---
+name: aui
+description: Build a live web page for a human with aui — a short TSX file that runs on the server, refreshes its own data (timers, file watches, log tails, long-running commands), and sends the human's clicks/picks/form input back to server callbacks and to an action log the Agent can wait on. Use when you need to show the user a dashboard/status board that stays current after you leave, or need the user to choose/approve/answer something and want to read their answer (`aui wait`). Triggers: "make a page/dashboard for me", "show me X on my phone", "let me pick/approve", "status board", aui.
+---
+
+# aui — Agent → human pages
+
+One page = one `.tsx` file. It runs **on the server** (full Bun/Node: `fetch`, `node:fs`, child processes).
+Data sources are declared in code, the page re-renders when they change, and the browser gets DOM patches over SSE.
+Clicks, choices and forms call functions in the same file on the server, and every action is appended to an
+action log that `aui actions` / `aui wait` read. The `aui` binary is self-contained (no npm install).
+
+## When to use
+
+- The human needs to **see** something that keeps changing (repo/CI/machine/queue status) after you stop running → page with `every` / `watch` / `tail` / `exec`.
+- The human needs to **decide or answer** and you need the answer → `Decision` / `Choice` / `Form` + `aui wait`.
+- Not for: one-off answers (just reply), secrets display, or anything public-facing (pages are for this person, on localhost/tailnet).
+
+## Workflow
+
+```sh
+aui new my-page --template dashboard --dir ~/aui-pages   # templates: blank | dashboard | decisions | monitor
+# edit ~/aui-pages/my-page.tsx
+aui check ~/aui-pages/my-page.tsx --width 390,1440   # type-check + render once + phone & desktop screenshots (light/dark)
+aui list                               # is a server running? which pages, tasks, last update
+```
+- If `aui list` shows a running server that serves `~/aui-pages`, a new/changed file there is picked up automatically (hot reload). URL: `http://<host>:<port>/p/<file-name-without-.tsx>` — `aui list` / `~/.aui/server.json` show the base URLs.
+- Otherwise start one detached: `setsid nohup aui serve ~/aui-pages --port 7790 >/dev/null 2>&1 &` (listens on 127.0.0.1 + the tailnet IP only).
+- Look at the PNGs `aui check` prints (Read them) before telling the human the page is ready.
+
+## Page anatomy
+
+```tsx
+import { Headline, Card, Grid, Metric, every, sh } from "aui";
+
+export const title = "Build status";            // tab + header title
+
+// Data sources: module level, run on the server, keep running when nobody watches.
+const builds = every("1m", async () => {          // runs now, then every minute
+  const r = await fetch("https://ci.example.com/api/builds?limit=20");
+  return (await r.json()) as { id: string; ok: boolean }[];
+}, { initial: [] });
+
+export default function Page() {                  // called again whenever any source changes
+  const failed = builds.value.filter((b) => !b.ok);
+  return (
+    <>
+      <Headline title={failed.length ? `${failed.length} failing builds` : "All builds green"} tone={failed.length ? "bad" : "good"} updated={builds.updatedAt} />
+      <Grid cols={2}>
+        <Metric label="Builds" value={builds.value.length} />
+        <Metric label="Failing" value={failed.length} tone={failed.length ? "bad" : "good"} />
+      </Grid>
+      {builds.error && <Card tone="bad" title="Refresh failed">{builds.error}</Card>}
+    </>
+  );
+}
+```
+Rules: `export default` a function component; no React hooks (no useState/useEffect) — use `state()` and sources;
+`class` (not className) with Tailwind classes; the page function must be fast and synchronous (do I/O in sources or callbacks).
+
+## Data sources (import from "aui")
+
+| API | What it does | Read |
+|---|---|---|
+| `every(interval, fn, {initial, name, timeout})` | run `fn` now and every `"30s" / "5m" / "1h"`; errors are caught and retried next tick | `.value .error .updatedAt .loading .refresh()` |
+| `watch(path, parse?)` | re-read a file on change; `parse(text)` (text is undefined if missing) | `.value .error .updatedAt` |
+| `tail(path, {keep, map})` | follow a log file like `tail -F` | `.lines .items .last` |
+| `exec(cmd, {keep, map, cwd, env})` | long-running command, one item per stdout line, auto-restart with backoff | `.lines .items .last .running .restarts .error` |
+| `state(key, initial)` | persistent value (survives restarts), settable from callbacks **and from outside** | `.value .set(v) .update(fn)` |
+| `sh(cmd, {cwd, timeout})` | one-shot shell command → stdout (throws on non-zero) | Promise<string> |
+| `readJSON(path)` | read JSON file or undefined | — |
+| `ingest(kind)` | data pushed to `POST /api/ingest/<kind>` by another machine | `.value[id] .updatedAt` |
+
+`map(line)` returns an item or `undefined` to skip (e.g. headers). Relative paths resolve from the page's directory.
+External push: `aui data set <page> <key> '<json>'` (or `-` for stdin) sets `state(key)` and re-renders;
+`POST /api/pages/<page>/data {"key":..,"value":..}` does the same over HTTP.
+
+## Interaction (callbacks run on the server)
+
+```tsx
+<Button tone="primary" onPress={() => runs.refresh()}>Refresh</Button>
+<Button tone="danger" confirm="Delete 3 old branches?" onPress={async () => { await sh("git branch -D a b c"); }}>Clean up</Button>
+<Choice name="env" options={["staging", "prod"]} value={env.value} onPick={(v) => env.set(v)} />          // fires on tap
+<Choice name="checks" multiple options={["lint", "tests", "e2e"]} value={checks.value} onPick={(vs) => checks.set(vs)} />
+<Select name="owner" options={["ann", "bo"]} value={owner.value} onPick={(v) => owner.set(v)} />
+<Form name="feedback" submit="Send" onSubmit={(values) => notes.update((n) => [...n, values])}>
+  <Input name="title" label="Title" required />
+  <Textarea name="body" label="Details" />
+  <Choice name="priority" options={["low", "high"]} value="low" />                                         // no onPick inside forms
+  <Checkbox name="notify" label="Notify me" />
+</Form>
+<Decision id="deploy-42" title="Deploy build 42 to prod?" note
+  options={[{ value: "go", label: "Deploy" }, { value: "wait", label: "Wait until Monday" }]}
+  chosen={picks.value["deploy-42"]}
+  onPick={(value, note) => picks.update((p) => ({ ...p, ["deploy-42"]: { value, note, at: Date.now() } }))}>
+  Tests green, 3 migrations. Rollback takes ~5 min.
+</Decision>
+```
+- Event object (2nd arg / only arg): `{ value, values, seq }`. Form values: `{ [name]: string | string[] }`.
+- Any intrinsic element also accepts `onClick` / `onChange` / `onSubmit` + `action="name"` (log name) + `confirm="…"`.
+- Every action is logged: `{seq, ts, page, kind: click|change|submit, name, label, value, values, ok, error}`.
+  `name` = Decision `id`, Form `name`, Choice/Input `name`, or the button's `name`/text.
+- Fields named like password/secret/token/api_key and `type="password"` inputs are redacted in the log.
+
+## Human → Agent loop
+
+```sh
+aui data set decisions queue '[{"id":"db","title":"Run the migration tonight?","options":["Run","Wait"]}]'
+aui wait --page decisions --name db --timeout 30m     # blocks; prints the action as one JSON line; exit 2 on timeout
+aui actions --page decisions --limit 20                # history (add --json for JSONL, --since SEQ)
+aui data get decisions chosen                          # read page state
+```
+Filter by context: give `Decision` a `context={{ project: "billing", agent: "release-bot" }}` and wait with `aui wait --where project=billing --where agent=release-bot`; `--name 'deploy-*'` matches a prefix.
+`aui wait` only returns actions **after** it started (use `--since SEQ` to include earlier ones). It skips actions the page rejected (`ok:false`, e.g. a required note was empty) unless you pass `--where ok=false`, and undoable actions only after their undo window (see "Decision cards and the undo window").
+If you'll wait a long time, run it in the background (`run_in_background`) and end your turn instead of polling.
+
+## Components
+
+Layout: `Headline` (title, tone, updated, icon) · `Section` (title, aside) · `Card` (title, subtitle, aside, tone — bad/warn also tint the outline, icon, footer, pad, scrollKey) · `Grid` (cols, wide=cols from 1024px) · `Split` (main + `side` column on desktop, stacked on phones; `sideFirst` puts side on top on phones) · `Row` · `Stack` · `Divider` · `Disclosure` (summary, aside, icon — closed by default; put details here)
+Numbers: `Metric` (label, value, unit, delta, deltaGood, hint, tone, spark, icon) · `Progress` (value, max, label, detail; neutral until ≥75% warn / ≥90% bad, `invert` for "low is bad") · `KV` (items) · `Countdown` (to — live "1h 12m left" / "8m late")
+Data: `Table` (columns: string | {key,label,align,render,hideOnPhone}, rows, dense) · `LineChart` (series: {name,data,color}[], labels, min, max, format, area, marks=[{value,label,tone}]) · `BarChart` (data: {label,value,tone,color,hint}[], vertical) · `SegmentBar` (parts: {label,value,color}[] — one whole split into parts, folds to "Other") · `Heatmap` (rows, cols, cells[r][c], color, legend, onPick) · `Sparkline` · `Kanban` (columns: {title, items:{title,meta,tone,tags,href,value,onPress,selected}[], count, more:{label,onPress}}) · `Timeline` (items: {time,title,body,tone}[]; `clock` for absolute times; string times shown as given) · `Log` (lines, height; dims timestamps, colors error/warn lines) · `Markdown` (text)
+Calendar: `WeekView` (days: midnight ms[], events: {start,end,title,sub,color,tone}[], slots: {start,end,label,tone,icon}[] for suggestions, startHour, endHour, onDrop(value, slotStart)) — one day = a day view
+Maps: `MapView` (markers: {at:[lat,lon], n, label, tone, color, dim}[], routes: {points:[lat,lon][], color, dashed, dim}[], height) — OpenStreetMap tiles proxied & cached by the server (every tile a page renders is prefetched into ~/.aui/tiles right away, so viewers never wait on the tile server; `AUI_TILE_URL` picks another tile source); coordinates WGS-84 (`gcjToWgs()` converts Amap/Tencent GCJ-02); `distanceKm(a,b)`
+Diagrams: `Graph` (nodes: {id,label,sub,group,tone,sections,kind}[], edges: {from,to,label,dashed,head}[], dir "LR"|"TB"|"auto" (auto = best fit separately for phone and desktop), highlight ids, diff, run) · `diffGraphs(before, after)` → {nodes, edges, diff} for animated change (bump `run` to replay) · `ClassDiagram` (classes, relations: extends|implements|has|uses) · `Sequence` (participants, messages: {from,to,label,kind:call|return|async}) — all on a `PanZoom` surface (drag, pinch, ctrl+wheel, +/−/fit)
+Panels: `Sheet` (open, title, onClose — bottom sheet on phones, right drawer on desktop; use for item details instead of pushing content far below) · `Card scrollKey` (scrolls into view when the key changes, e.g. the selected id)
+Status: `Badge` (tone, icon) · `Status` (icon + label) · `Alert` (tone, title, action) · `Empty` (title, icon, children, action) · `Time` (ts → "3m ago", keeps ticking) · `Code` · `Icon` (name = any lucide icon, https://lucide.dev/icons) · `DataSource` (children = where data came from, at, snapshot) — put it inside the page's one `InfoLink`
+Input: `Button` (tone primary|secondary|ghost|danger|danger-soft, icon, confirm, danger, size, full) · `Choice` (variant chips|segmented|list, multiple) · `Select` · `Slider` (value, min, max, step, format, onChange on release) · `Input` · `Textarea` · `Checkbox` · `Form` · `Field` (label, hint, error) · `Decision` (options with hint, primary, confirm, tone; note; onReopen; extra) · `Steps` (guided tour: steps, current, onStep) · `Draggable` (value) + `DropZone` (target, onDrop) — drag on desktop, tap-then-tap on phones; logged as kind "drop"
+Helpers: `clock(ts, opts)` (page language + tz) · `ago(ts)` · `fmt(n, {digits, unit, compact})` · `bytes(n)` · `ratio(x, y)` → "x / y" · `cx(...classes)` (merges Tailwind classes; later wins) · `seriesColor(i)` · `niceTicks`
+Tones: `neutral | good | warn | bad | info | accent`. Theme classes: `bg-page bg-card bg-fill bg-fill-strong text-fg text-fg2 text-fg3 border-hair ring-hair text-accent-ink bg-accent bg-accent-soft text-good-ink bg-good-soft text-warn-ink bg-warn-soft text-bad-ink bg-bad-soft`, series `s1…s8` (`bg-s1`, `var(--aui-s1)`), sizes `text-title text-body text-meta text-tiny text-figure`, radii `rounded-card rounded-ctl`. Dark mode is automatic; `dark:` variants work. Any Tailwind class is compiled on the fly.
+Exact props for every component/source: `~/.aui/types/<version>/node_modules/aui/*.d.ts` (extracted by `aui new` / `aui check`; `<version>` = `aui version`). Read those instead of guessing.
+Phone-first components (props, examples, phone vs desktop look) — read the one you need before writing: [references/layout.md](references/layout.md) (Tabs, Seg, Push, Stage/Panel, Menu, Swipe, Dock, Lead, Big, Item, MoreLink, InfoLink, SnapTag) · [references/charts.md](references/charts.md) (Gauge, Donut, HBars, VBars, LineChart, Funnel, Treemap, Sankey, Sparkline, tips) · [references/map.md](references/map.md) (MapView, PanZoom, Graph semantic zoom / focus) · [references/deck.md](references/deck.md) (Decision card, Deck, onUndo).
+
+## Phone layout (phone first, desktop follows)
+
+A page is no longer one long scroll. Use this skeleton; desktop reshapes itself:
+
+- **Sections** — outermost `<Tabs tabs={[{ id, label, icon, badge? }]}>` + `<Tab id>`, 3–5 sections (icon + ≤ 4 chars + badge). Phone: bottom tab bar; ≥ 1024 px: left sidebar. **One section = 1–2 phone screens**; more → split into sections, segments, sub-pages or a panel. Badges only count things to act on.
+- **Segments inside a section** — `<Seg items>` + `<SegPane id>` (today / 3 days / 7 days). Pure view switch: no `onPick` (browser-only, no request). Needs the server to recompute: give `onPick` (logged).
+- **Top of each section** — `<Lead tone>` one-sentence conclusion (22 px); key numbers `<Big>` (32 px).
+- **Lists** — `<Items><Item icon title sub right push? /></Items>` + `<MoreLink>全部 N 个</MoreLink>`, 3–5 rows by default.
+- **Details = sub-page** — `push={[param, id]}` on an Item / Card + `<Push param id title back>`: full-screen push on phones, right drawer on desktop, back returns to the same scroll position, `#machine=<id>` deep-links. Don't put details in a big `Disclosure` far down the page.
+- **Picture is the hero** (map, architecture diagram) — `<Stage panel={<Panel detent="peek">…</Panel>} float={…}>`: full-screen view + bottom panel with three detents (peek / half / full, drag to snap); desktop turns the panel into a left column.
+- **Buttons** — one solid primary per screen in `<Dock>` (thumb zone, full width); secondary actions as text buttons or "…"; repeated per-row buttons (a "mute" on every row) become `<Swipe>` (swipe left) or `<Menu>` ("…" + long-press / right-click). Dangerous / outward actions get `confirm`.
+- **Provenance** — one `<InfoLink>` at the bottom of the page or section, not a source line under every card; `<SnapTag>` only on snapshot / stale data.
+- **URL deep links** — `/p/<page>#tab=alerts`, `#tab=machines&machine=edge-2`, `#sheet=half`, `#q=<id>`. Use them in notifications.
+
+## Where state lives
+
+- `state()` is **shared by every viewer and device, and persistent**: answers, mutes, settings — facts the Agent or other devices must see.
+- View position — current tab, segment, open sub-page, panel detent, scroll, map/diagram camera, "which card am I on" — is **per browser** (URL hash / sessionStorage / localStorage; survives re-renders, not logged). Never put it in `state()` (phone and desktop would fight) and don't write onPick callbacks for it.
+
+## Phone typography spec
+
+- Sizes: body 16 (`text-body`), secondary 14 (`text-meta`), 12 only for timestamps / axes (`text-tiny`), key figures 32 (`text-figure` / `Big`), the top conclusion 22 (`text-title` / `Lead`). **Nothing below 12 px. At most 3 sizes per screen.**
+- Words: the top conclusion is one sentence ≤ 20 Chinese characters with at most 1 number; list titles ≤ 18 chars (2-line clamp), subtitles ≤ 24; explanations ≤ 2 lines, longer goes behind "详情 ›".
+- Numbers: ≤ 3 per card, ≤ 5–7 important numbers per screen; round them; prefer relative ("↑12% vs yesterday", "above average").
+- Charts instead of numbers (see "Choosing a chart"); label only 1–2 values on a chart, the rest on tap.
+- Buttons: touch targets ≥ 44 px, ≥ 8 px apart; one primary per screen at the bottom; secondary as text / "…"; confirm dangerous ones.
+- Provenance: one "数据说明 ⓘ" per page; snapshot tags only when stale.
+- Progressive disclosure: first screen = conclusion + 3–4 key charts / numbers; lists 3–5 rows + "全部 N 个 ›".
+- Colour: red / yellow only for things to act on; normal stays uncoloured; never colour alone (add an icon or word). No emoji; icons via `Icon` (lucide).
+- Check at 390 px (`aui check --width 390,430,1440`): the main task works without scrolling back and forth, the main button is in the thumb zone, nothing is covered by the tab bar / panel / top bar, no clipped or overlapping text.
+
+## Choosing a chart
+
+| Question | Use | Notes |
+|---|---|---|
+| Trend (going up or down?) | in a row / card: `Sparkline`; on its own: `LineChart area` | compare with `baseline` ("last week", "average"); `endLabel` labels only the last value |
+| Composition (where did it go?) | ≤ 5 parts: `Donut` (centre = the conclusion, e.g. biggest share); more: `HBars` top 5 + "全部 N 个 ›", overview in `Treemap` | > 5 parts fold into "其他" automatically; don't use `SegmentBar` for new pages |
+| Ranking (who is biggest?) | `HBars` (top 5) | sort first; `highlight` the first |
+| Per day / per hour | `VBars` (stacked by source) | `mark` only 1–2 bars, `current` = today, `baseline` = daily average |
+| Status / usage vs a limit | `Gauge` (4 per row in `GaugeRow`); many normal ones fold into `size="mini"`; only good/bad without a value → red/yellow/green dot (`Status`) | page gives `warn` / `bad`; `invert` when low is bad; `mute` when silenced. Never for trends |
+| Time distribution (busy when?) | `Heatmap` | `colEvery` for many columns |
+| Conversion (how many get to the next step?) | `Funnel` | a step without data gets `pending: "需要新数据"` — never invent a number |
+| Flow (from where to where?) | `Sankey` | two columns on phones; short names |
+
+Every chart has tap (phone) / hover (desktop) tips; any element with `data-tip="line 1\nline 2"` gets one. Same meaning = same colour across charts (pass `color`); "其他" is grey. Push new values from the server; charts animate on their own.
+
+## Maps and big diagrams
+
+- Full-screen: `<Stage panel={<Panel …>} float={<ZoomButtons target="x" />}>` with `<MapView fill id="x" controls={false} …>` or `<Graph fill id="x" controls={false} …>`. Conclusions, options and legends go in the panel, not above / below the picture.
+- Markers, text and line widths are fixed pixels: zooming a map loads sharper tiles; zooming a diagram spreads boxes apart while text stays 13 / 12 px. Don't enlarge fonts for phones, don't CSS-scale.
+- Highlight one: the chosen route without `dim`, the others `dim: true`; diagrams `highlight={ids}`.
+- The camera is browser state (a re-render never jumps back). To move it with a guided tour, change `focus={ids}` (diagram) or `fit={points}` (map); it flies only when the value changes. Details like file counts: `subZoom={1.4}`. Taps: `onNode` (diagram), `onPick` on map markers.
+- Coordinates are WGS-84; convert Amap/Tencent GCJ-02 with `gcjToWgs()`. Tiles only go through aui's `/_tiles` proxy + cache.
+
+## Decision cards and the undo window
+
+- One question = one `<Decision layout="card">`: `title` one sentence, `cost` = what not answering costs, `since` = 2–3 "while you were away" bullets, `more` = the Agent's original words + links. ≤ 3 options; the recommended one `primary: true` + `why`; others `sub` (≤ 16 chars of consequence). Irreversible: `lock: "花钱收不回"` (always confirmed, red); outward but reversible: `confirm` + `confirmTitle` + `confirmOk` (the action verb).
+- Several questions: `<Deck items interludes done empty>` — one queue across projects, one card per screen, a summary card between projects. Keep the whole round in `items` (answered ones `status: "done"`). Link with `deckHref(id)`.
+- **If you have a mockup for an option, give it as `preview`** (a small TSX screen built from aui components, or an image URL) — **never draw ASCII art in the question text.**
+- The log is unchanged: `submit name=<id> value=<option> values={note, …context}`; `aui wait --name <id>` / `--where project=…` work as before. `value=other` = no option picked, only a note: read `values.note`. Skip / later = `skip:<id>` / `snooze:<id>` (value = when it comes back), no context, so they don't wake Agents waiting on a project.
+- **Undo window** — any button / option can take `onUndo` (+ `undoText`, `undoMs`, default 5 s); decision cards have it built in. The human gets a toast with 撤销; undo is logged as `undo:<name>` with `ev.undoes` = the undone seq. **An undoable action reaches `aui wait` only after its window has passed (~6 s); one undone inside the window is never returned.** `aui wait --now` returns immediately (debugging only). `aui actions` lists everything and marks undone ones `UNDONE`.
+- Browsers send each action with a `cid`; if the network drops, card answers are queued locally and resent, and the server logs the same `cid` once — no duplicate answers.
+
+## Page exports
+
+```tsx
+export const title = "Machines";              // tab + top bar
+export const lang = "zh";                     // built-in strings ("推荐", "3 分钟前", "重连中"…); default "en"
+export const tz = "Asia/Shanghai";            // time zone for clock(), DataSource, WeekView, Time tooltips (server runs in UTC)
+export const icon = "server";                 // lucide icon on the index page
+export const description = "7 computers, 5 clusters";
+export const wide = true;                     // desktop container 1152px (use with Split / Grid wide); phones unchanged
+export const theme = { accent: "#7c3aed", radius: 8, dark: { accent: "#a78bfa" } };   // any --aui-* variable (camelCase)
+export const css = `[data-aui=metric] [data-part=value] { letter-spacing: -0.03em }`;   // page-scoped CSS
+export const assets = "./shots";              // serve this folder at /p/<page>/assets/… (images, downloads)
+```
+
+## Changing styles
+
+1. **Theme tokens** — `export const theme = {...}` in a page, or `~/.aui/theme.css` for every page (plain CSS: `:root { --aui-accent: #0f766e }`, can also add `@theme` tokens and classes).
+2. **`class` on any component** — merged with tailwind-merge: `<Card class="bg-fill ring-0">` replaces the default background and ring.
+3. **`classes` for inner parts** — `<Metric classes={{ value: "text-[40px] text-accent-ink" }} />`; parts: Headline title/icon/body, Card header/title/body/footer, Metric label/value/unit/hint.
+4. **Selectors** — every component root has `data-aui="<name>"`, parts have `data-part="<part>"`; target them from `export const css`.
+
+## Data pushed from other machines
+
+Machines the server cannot reach push JSON to `POST /api/ingest/<kind>` (`{source, items: [{id, ...}]}`, optional bearer token); read it with `const m = ingest("machines")` → `m.value[id]`. Format, field lists and a hub collector script: `docs/INGEST.md` in the aui repo (`hub/collect-machines.sh`).
+
+## Rules for pages
+
+1. **Conclusion first.** Start with a `Headline` whose title is the answer ("2 builds failing", "All clear", "1 decision waiting"), with a tone. Details below.
+2. **Phone first.** The first screen at 390 px answers the question without scrolling; each tab section is 1–2 screens (see "Phone layout" and "Phone typography spec"). Prefer charts and gauges to rows of numbers. Check `aui check --width 390,430,1440` screenshots.
+3. **No secrets on the page or in the log.** Read tokens from env/files inside sources; never render them; don't put them in `state`, option values or action names.
+4. **Double-confirm side effects.** Anything that sends a message outside, spends money, deletes, or deploys gets `confirm="…"` (Button / Form / Decision option `confirm`). Say what will happen and how much.
+5. **Show freshness, source and failure.** Pass `updated={source.updatedAt}` to `Headline`; end the page with one `<InfoLink>` (it can hold a `<DataSource at={...} snapshot?>where it came from</DataSource>`), and `<SnapTag>` on cards showing stale data; render `source.error` when set. Never let a failed refresh look like good data. Use real data — if only a snapshot exists, say so on the page.
+6. **Keep sources cheap and bounded.** Sensible intervals (≥ 10s for network, ≥ 1m for external APIs), `timeout`s, `keep` on streams. Use read-only commands (e.g. `git --no-optional-locks status`).
+7. **Details behind a tap.** Problems first; normal items folded into one row (e.g. `Gauge size="mini"` strip) or summarized; details in a `Push` sub-page / `Panel`. Desktop: `Tabs` becomes a sidebar automatically; use `export const wide = true` + `Grid wide` so 1440px screens are used.
+8. **Make it answerable.** For questions, use `Decision` with a stable `id`, 2–4 options, the recommended one first (or `primary: true`), and tell the human what happens next.
+
+## CLI
+
+```
+aui new <name> [--template blank|dashboard|decisions|monitor] [--dir DIR]
+aui dev <file|dir> [--port 7791]        hot reload + logs in terminal
+aui serve <dir|file...> [--port 7790] [--host H,...] [--token] [--no-watch]
+aui check <file...> [--out DIR] [--width 390] [--no-shot] [--no-types]
+aui screenshot <page|url|file.tsx> [-o out.png] [--dark] [--width 390]
+aui list [--json] | stop <page> | stop --server | start|restart|refresh <page> | logs <page>
+aui actions [--page P] [--name N] [--kind K] [--since SEQ] [--json]
+aui wait [--page P] [--name N] [--kind K] [--since SEQ] [--timeout 15m]
+aui data set <page> <key> <json|-> [--string] [--merge] | aui data get <page> [key] | aui data del <page> <key>
+```
+Env: `AUI_HOME` (state, logs, actions; default `~/.aui`), `AUI_URL`, `AUI_TOKEN`, `AUI_CHROME` (browser for screenshots).
+Pages directory gets a `tsconfig.json` from `aui new`/`aui types` so editors know `"aui"` types.
+
+## Troubleshooting
+
+- `aui check` prints type errors with file:line — fix them; `render FAILED` shows the exception; `task … error` shows a failing source.
+- Page shows a red error banner: `aui logs <page>`. A crashing page process is restarted with backoff; `aui list` shows restarts.
+- "This control is stale" toast: the page changed between render and tap; tap again.
+- Slow sources (kubectl, big scans): `aui check --settle 90000` waits up to 90 s for the first data before screenshots.
+- Screenshots need Chrome/Chromium; set `AUI_CHROME=/path/to/chrome` (and `AUI_CHROME_LIBS` for a lib dir) if none is found.
+
+## Full examples
+
+The repo's `examples/` has three complete pages: `projects.tsx` (git repos, `every` + `sh`), `decisions.tsx` (decisions/forms/confirm, `state` + `aui wait`), `machine.tsx` (`exec("vmstat -n 2")` stream, charts, journal log). A compact monitor:
+
+```tsx
+import { Headline, Card, Log, Metric, Grid, LineChart, exec } from "aui";
+
+export const title = "Ping";
+
+const ping = exec("ping -i 2 1.1.1.1", {
+  keep: 60,
+  map: (line) => { const m = / time=([\d.]+) ms/.exec(line); return m ? Number(m[1]) : undefined; },
+});
+
+export default function Page() {
+  const ms = ping.items;
+  const last = ping.last;
+  const slow = last != null && last > 100;
+  return (
+    <>
+      <Headline title={last == null ? "No replies yet" : slow ? `Slow: ${last} ms` : `OK: ${last} ms`} tone={last == null ? "bad" : slow ? "warn" : "good"} updated={ping.updatedAt} />
+      <Grid cols={2}>
+        <Metric label="Latest" value={last ?? "–"} unit="ms" />
+        <Metric label="Restarts" value={ping.restarts} />
+      </Grid>
+      <Card title="Latency (ms)"><LineChart series={{ name: "rtt", data: ms }} min={0} /></Card>
+      <Card title="Raw output"><Log lines={ping.lines} height={160} /></Card>
+    </>
+  );
+}
+```
+
+Phone-first demo pages to copy structure from (in this skill folder): `examples/layout-demo.tsx` (Tabs, Seg, Push, Stage/Panel, Menu, Swipe, Dock), `examples/charts-demo.tsx` (every chart), `examples/map-demo.tsx` + `routes.json` and `examples/graph-demo.tsx` (full-screen map / diagram with panel and focus camera), `examples/deck-demo.tsx` (decision card flow with previews, undo, later, summary and done cards).

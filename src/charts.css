@@ -1,0 +1,47 @@
+/* aui charts styles (appended to theme.css by css.ts) */
+
+/* value changes: the client morphs attributes in place, so CSS transitions carry bars / tiles / dots to new values */
+[data-aui-chart] .aui-tr { transition: width 400ms ease-out, height 400ms ease-out, left 400ms ease-out, top 400ms ease-out, bottom 400ms ease-out, opacity 200ms ease; }
+.aui-donut circle { transition: stroke-dasharray 400ms ease-out, stroke-dashoffset 400ms ease-out, opacity 200ms ease; }
+/* gauges: arc and dot glide; the colour is not blended (green→red through brown) but switches on the frame the
+   moving value crosses a threshold (client-charts.js) */
+.aui-gauge .arc { transition: stroke-dasharray 600ms cubic-bezier(0.33, 1, 0.68, 1); }
+.aui-gauge .dot { transition: transform 600ms cubic-bezier(0.33, 1, 0.68, 1); }
+
+/* tap / hover tips (client-charts.js): the tapped mark stays, the rest of that chart fades */
+[data-tip] { -webkit-tap-highlight-color: transparent; }
+[data-aui-chart] .aui-mark { transition: opacity 200ms ease; }
+[data-aui-chart].aui-tipping .aui-mark:not(.aui-tip-on) { opacity: 0.45; }
+[data-aui-chart] path.aui-band.aui-tip-on { fill-opacity: 0.6; }
+/* VBars `current`: the other bars step back (their value labels stay crisp) */
+.aui-dim > div { opacity: 0.55; }
+.aui-tip-on > .aui-dim > div { opacity: 1 !important; }
+@media (prefers-color-scheme: dark) {
+  /* on a dark card, plain opacity turns colours muddy: fade less, and give sankey bands more body */
+  .aui-dim > div { opacity: 0.7; }
+  [data-aui-chart].aui-tipping .aui-mark:not(.aui-tip-on) { opacity: 0.5; }
+  [data-aui-chart] path.aui-band { fill-opacity: 0.5; }
+  [data-aui-chart] path.aui-band.aui-tip-on { fill-opacity: 0.75; }
+}
+.aui-tip { position: fixed; left: 0; top: 0; z-index: 70; max-width: min(18rem, calc(100vw - 16px)); padding: 6px 10px; border-radius: 10px;
+  background: var(--aui-fg); color: var(--aui-page); font-size: var(--text-meta); line-height: var(--text-meta--line-height);
+  box-shadow: var(--aui-shadow-pop); pointer-events: none; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.aui-tip[hidden] { display: none; }
+.aui-tip .t { font-weight: var(--aui-w-strong); }
+
+/* treemap: a tile shows its name / value only when there is room (container size, any width) */
+.aui-tm-tile { container-type: size; text-shadow: 0 1px 2px rgb(0 0 0 / 0.28); }
+.aui-tm-tile > .l, .aui-tm-tile > .v { display: none; }
+@container (min-width: 40px) and (min-height: 20px) { .aui-tm-tile > .l { display: block; } }
+@container (min-width: 40px) and (min-height: 46px) { .aui-tm-tile > .v { display: block; } }
+
+/* words over sankey bands keep a halo of the card colour */
+.aui-halo { text-shadow: 0 0 3px var(--aui-card), 0 0 3px var(--aui-card), 0 0 2px var(--aui-card); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-aui-chart] *, .aui-gauge * { transition: none !important; }
+}
+
+/* the "fine" part of a gauge's outer zone line: quiet (colour is for things to act on); amber / red zones stay coloured */
+:root { --aui-gauge-ok: color-mix(in oklab, var(--aui-good) 45%, var(--aui-fill-strong)); }
+@media (prefers-color-scheme: dark) { :root { --aui-gauge-ok: color-mix(in oklab, var(--aui-good) 22%, var(--aui-fill-strong)); } }

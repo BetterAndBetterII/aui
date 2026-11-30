@@ -1,0 +1,15 @@
+# systemd unit (system-wide). Install: sudo cp contrib/aui.service /etc/systemd/system/ && sudo systemctl enable --now aui
+# Adjust User, paths and pages directories first.
+[Unit]
+Description=aui pages server
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+User=youruser
+ExecStart=/home/youruser/.local/bin/aui serve /home/youruser/aui-pages --port 7790
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

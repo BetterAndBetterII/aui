@@ -1,0 +1,29 @@
+{
+  "name": "aui",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "scripts/build.sh",
+    "check": "tsc --noEmit -p .",
+    "test": "bun test",
+    "e2e": "bun scripts/e2e.ts dist/aui",
+    "dev": "bun src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "lucide-static": "^1.84.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "marked": "^18.3.0",
+    "tailwind-merge": "^3.7.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": "github:BetterAndBetterII/aui",
+  "description": "Agent → human pages: TSX pages that run on the server, update themselves, and send human input back to the Agent.",
+  "bin": {
+    "aui": "src/cli.ts"
+  }
+}

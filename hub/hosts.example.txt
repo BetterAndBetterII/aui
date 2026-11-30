@@ -1,0 +1,5 @@
+# id            ssh target          display name
+hub             local               Hub (this machine)
+devbox          devbox              Dev box
+laptop          laptop.local        Laptop
+gpu-box         gpu-box             GPU box

@@ -1,0 +1,41 @@
+/* aui map styles (appended to theme.css by css.ts) */
+/* pan & zoom surfaces: maps (MapView) and diagrams (PanZoom / Graph / Sequence). client-map.js moves the camera. */
+
+.aui-pz, .aui-map { position: relative; overflow: hidden; touch-action: none; cursor: grab; border-radius: var(--aui-radius-ctl); background-color: var(--aui-fill); user-select: none; -webkit-user-select: none; }
+.aui-pz:active, .aui-map:active { cursor: grabbing; }
+/* fill a Stage (or any parent with a height) */
+.aui-pz-fill, .aui-map-fill { width: 100%; height: 100%; min-height: 240px; border-radius: 0; }
+
+/* plain content is CSS-scaled */
+.aui-pz > .aui-pz-in { transform-origin: 0 0; will-change: transform; }
+/* semantic content (svg[data-sem]): the svg is the viewport, the camera lives on <g data-cam> */
+.aui-pz[data-sem] { background-image: radial-gradient(circle, var(--aui-fill-strong) 1px, transparent 1.4px); background-size: 24px 24px; }
+.aui-pz[data-sem] > .aui-pz-in { width: 100% !important; height: 100% !important; }
+.aui-pz[data-sem] svg.aui-sem { display: block; width: 100%; height: 100%; overflow: hidden; }
+.aui-sem path, .aui-sem line, .aui-sem rect, .aui-sem circle { vector-effect: non-scaling-stroke; }
+/* highlight changes cross-fade (600 ms) instead of jumping */
+.aui-sem .aui-n, .aui-sem .aui-e { transition: opacity 600ms ease-in-out; }
+.aui-sem .aui-nb { transition: stroke 300ms ease-in-out, fill 300ms ease-in-out; }
+.aui-sem [data-n] { cursor: pointer; }
+/* "entering" a node: its box grows to the whole view while the inside fades in */
+.aui-pz-ghost { position: absolute; z-index: 1; pointer-events: none; border: 2px solid var(--aui-accent); border-radius: 9px; background: color-mix(in oklab, var(--aui-accent) 6%, transparent); transition: left 700ms ease-in-out, top 700ms ease-in-out, width 700ms ease-in-out, height 700ms ease-in-out, opacity 700ms ease-in; }
+.aui-graph-legend { position: absolute; left: 12px; top: calc(var(--aui-cover-top, 0px) + 12px); z-index: 2; max-width: calc(100% - 80px); padding: 6px 10px; border-radius: 10px; background: color-mix(in oklab, var(--aui-overlay) 92%, transparent); box-shadow: var(--aui-shadow-pop); pointer-events: none; }
+
+/* maps: tiles, routes and markers are drawn by the browser inside .aui-map-canvas (a shadow root) */
+.aui-map { background-color: color-mix(in oklab, var(--aui-fill) 70%, #aad3df); }
+.aui-map-canvas { position: absolute; inset: 0; }
+
+/* round 44 px zoom buttons; inside a map / diagram they sit bottom-right, above whatever covers the bottom */
+.aui-zoom { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: color-mix(in oklab, var(--aui-overlay) 95%, transparent); box-shadow: var(--aui-shadow-pop); outline: 1px solid var(--aui-hair); }
+.aui-zoom button { display: grid; width: 44px; height: 44px; place-items: center; color: var(--aui-fg); cursor: pointer; }
+.aui-zoom button + button { border-top: 1px solid var(--aui-hair); }
+.aui-zoom button:active { background: var(--aui-fill-strong); }
+.aui-zoom-in-view { position: absolute; right: 12px; bottom: calc(var(--aui-cover-bottom, 0px) + 12px); z-index: 3; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .aui-sem .aui-n, .aui-sem .aui-e, .aui-sem .aui-nb, .aui-pz-ghost { transition: none; }
+}
+
+/* Graph `steps`: highlight cross-fades between tour steps (opacity / ring set by client-map.js) */
+.aui-sem g.aui-n, .aui-sem g.aui-e, .aui-sem g.aui-elb { transition: opacity 600ms ease; }
+.aui-sem .aui-nb { transition: stroke 600ms ease; }
+@media (prefers-reduced-motion: reduce) { .aui-sem g.aui-n, .aui-sem g.aui-e, .aui-sem .aui-nb { transition: none; } }
