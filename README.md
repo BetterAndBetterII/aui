@@ -68,14 +68,14 @@ curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/instal
 curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/install.sh | sh -s -- --skill
 ```
 
-Options: `--version v0.1.0` (a specific release), `--dir DIR` (instead of `~/.local/bin`), `--skill`,
+Options: `--version v0.2.0` (a specific release), `--dir DIR` (instead of `~/.local/bin`), `--skill`,
 `--skill-dir DIR` (repeatable). Make sure the install dir is on your `PATH`.
 
 **Manual download**: pick `aui-<os>-<arch>` from the [latest release](https://github.com/BetterAndBetterII/aui/releases/latest),
 check it against `SHA256SUMS`, make it executable:
 
 ```sh
-v=v0.1.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
+v=v0.2.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/aui-$t
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/SHA256SUMS
 grep " aui-$t\$" SHA256SUMS | sha256sum -c -      # macOS: shasum -a 256 -c
