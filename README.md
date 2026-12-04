@@ -47,7 +47,7 @@ aui wait --page release --name ship  # Agent blocks until the person decides →
 - **Components** (all server-rendered; phone-first, light/dark, Chinese or English built-in text via `export const lang`):
   layout (`Headline`, `Section`, `Card`, `Grid`, `Split`, `Disclosure`, `Sheet`), numbers (`Metric`, `Progress`, `Countdown`, `KV`),
   data (`Table`, `LineChart`, `BarChart`, `SegmentBar`, `Heatmap`, `Kanban`, `Timeline`, `Log`, `Markdown`),
-  calendar (`WeekView` with drag-to-slot), maps (`MapView` — OpenStreetMap tiles proxied and cached by the server),
+  calendars (`MonthView` month grid for bills / deadlines with tap-a-day rows, `AgendaView`, `WeekView` with drag-to-slot), maps (`MapView` — OpenStreetMap tiles proxied and cached by the server),
   diagrams (`Graph` with animated diffs between two versions, `ClassDiagram`, `Sequence`), pan/zoom surfaces,
   inputs (`Button`, `Choice`, `Select`, `Slider`, `Input`, `Textarea`, `Checkbox`, `Form`, `Decision`, `Steps`, `Draggable`/`DropZone`), any lucide `Icon`.
 - **Style overrides in four layers**: theme variables (`export const theme` or `~/.aui/theme.css`), `class` on any component (merged with tailwind-merge — later wins), `classes` for inner parts, and `data-aui` / `data-part` selectors for page CSS (`export const css`).

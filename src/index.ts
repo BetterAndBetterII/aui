@@ -10,4 +10,5 @@ export * from "./diagram";
 export * from "./charts";
 export * from "./layout";
 export * from "./deck";
+export * from "./calendar";
 export { t, lang, tz } from "./i18n";

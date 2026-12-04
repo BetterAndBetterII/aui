@@ -1,0 +1,121 @@
+/* aui calendar styles (appended to theme.css by css.ts): MonthView, AgendaView.
+   Layout follows the view's own width (container queries), so the same page works in a phone, a 480 px drawer and a
+   desktop column: < 600 px days show dots + a count; ≥ 600 px they show the first titles + "+N"; ≥ 960 px the tapped
+   day's rows move into a column on the right. Which month / day is showing is browser state (client-calendar.js). */
+
+.aui-mv { container-type: inline-size; min-width: 0; }
+.aui-mv-wrap { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.aui-mv-cal, .aui-mv-detail, .aui-agenda-card { min-width: 0; background: var(--aui-card); border-radius: var(--aui-radius-card); box-shadow: 0 0 0 1px var(--aui-hair), var(--aui-shadow-card); }
+.aui-mv-cal { padding: 4px 8px 8px; }
+
+/* header: month title + summary, 今天, ‹ › */
+/* grid: title · 今天 · ‹ · › on the first row, the month's summary across the whole second row */
+.aui-mv-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; column-gap: 2px; padding: 4px 0 4px 8px; }
+.aui-mv-titles, .aui-mv-title[data-on] { display: contents; }
+.aui-mv-title:not([data-on]) { display: none; }
+.aui-mv-title-t { grid-row: 1; grid-column: 1; min-width: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--aui-w-strong); }
+.aui-mv-title-s { grid-row: 2; grid-column: 1 / -1; margin-top: -4px; padding-right: 8px; font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--aui-fg2); }
+.aui-mv-head > button { grid-row: 1; }
+.aui-mv-step { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 99px; color: var(--aui-fg2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.aui-mv-step:disabled { opacity: .3; cursor: default; }
+.aui-mv-todaybtn { flex: none; height: 32px; margin-right: 4px; padding: 0 12px; border-radius: 99px; background: var(--aui-fill); color: var(--aui-accent-ink); font-size: var(--text-meta); font-weight: var(--aui-w-med); cursor: pointer; }
+.aui-mv-todaybtn[hidden] { display: none; }
+@media (hover: hover) { .aui-mv-step:not(:disabled):hover { background: var(--aui-fill); color: var(--aui-fg); } }
+
+/* weekday row + 6 × 7 days */
+.aui-mv-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 24px; align-items: center; text-align: center; font-size: var(--text-tiny); line-height: 1; color: var(--aui-fg3); }
+.aui-mv-months { touch-action: pan-y; overflow: hidden; }
+.aui-mv-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.aui-mv-month:not([data-on]) { display: none; }
+.aui-mv-month[data-anim="next"] { animation: aui-mv-next 220ms var(--aui-ease, ease-out); }
+.aui-mv-month[data-anim="prev"] { animation: aui-mv-prev 220ms var(--aui-ease, ease-out); }
+@keyframes aui-mv-next { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes aui-mv-prev { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+
+.aui-mv-c { position: relative; min-width: 0; height: 50px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 4px;
+  border-radius: 12px; color: var(--aui-fg); cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.aui-mv-c:active { background: var(--aui-fill); }
+.aui-mv-c:focus-visible { outline: none; box-shadow: var(--aui-ring); }
+.aui-mv-n { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 99px; font-size: var(--text-body); line-height: 1; }
+.aui-mv-c[data-out] .aui-mv-n { color: var(--aui-fg3); }
+.aui-mv-c[data-out] :is(.aui-mv-marks, .aui-mv-chips, .aui-mv-flag) { opacity: .45; }
+.aui-mv-c[data-today] .aui-mv-n { color: var(--aui-accent-ink); font-weight: var(--aui-w-strong); }
+.aui-mv-c[aria-pressed="true"] .aui-mv-n { background: var(--aui-fg); color: var(--aui-card); font-weight: var(--aui-w-strong); }
+.aui-mv-c[data-today][aria-pressed="true"] .aui-mv-n { background: var(--aui-accent); color: #fff; }
+/* dots (one per colour, ≤ 3) + count */
+.aui-mv-marks { height: 12px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.aui-mv-marks i, .aui-mv-legend i { width: 6px; height: 6px; flex: none; border-radius: 99px; background: var(--c); }
+.aui-mv-cnt { margin-left: 1px; font-size: var(--text-tiny); line-height: 12px; font-weight: var(--aui-w-med); color: var(--aui-fg2); }
+/* warn / bad corner badge: a "!" (never colour alone) */
+.aui-mv-flag { position: absolute; top: 0; right: 0; width: 15px; height: 15px; display: grid; place-items: center; border-radius: 99px;
+  font-size: 12px; line-height: 1; font-weight: 700; font-style: normal; color: #fff; background: var(--aui-bad); box-shadow: 0 0 0 2px var(--aui-card); }
+.aui-mv-flag[data-tone="warn"] { background: var(--aui-warn); color: #261a00; }
+.aui-mv-chips { display: none; }
+
+.aui-mv-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 8px 2px; font-size: var(--text-tiny); line-height: var(--text-tiny--line-height); color: var(--aui-fg2); }
+.aui-mv-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.aui-mv-legend .aui-mv-flag { position: static; width: 14px; height: 14px; box-shadow: none; }
+
+/* phones: the month stays on screen (sticky under the top bar) while the day's rows scroll under it, so picking the
+   next day never means scrolling back up. Only on screens tall enough to show both (not landscape phones). */
+@media (min-height: 640px) {
+  .aui-mv-cal { position: sticky; top: calc(var(--aui-bar-h, 52px) + 8px); z-index: 2; }
+}
+
+/* the tapped day's rows */
+.aui-mv-detail { padding: 0 16px 2px; }
+.aui-mv-day:not([data-on]) { display: none; }
+.aui-cal-dh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 14px 0 4px; }
+.aui-cal-dh-t { min-width: 0; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--aui-w-strong); }
+.aui-cal-dh-s { margin-left: auto; text-align: right; font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--aui-fg2); }
+.aui-mv-label::before { content: attr(data-label); }
+.aui-mv-none { padding: 2px 0 16px; font-size: var(--text-meta); color: var(--aui-fg2); }
+.aui-mv-day[data-mv-day="-"] .aui-mv-none { padding: 16px 0; text-align: center; }
+/* row lead: group colour dot, or the tone icon for warn / bad */
+.aui-cal-lead { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--c);
+  background: color-mix(in oklab, var(--c) 14%, var(--aui-card)); }
+.aui-cal-lead-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--c); }
+.aui-cal-lead[data-tone="bad"] { background: var(--aui-bad-soft); color: var(--aui-bad-ink); }
+.aui-cal-lead[data-tone="warn"] { background: var(--aui-warn-soft); color: var(--aui-warn-ink); }
+
+/* AgendaView */
+.aui-agenda-card { padding: 0 16px; }
+.aui-agenda-day .aui-cal-dh { padding: 0 4px 6px; }
+
+/* wide view (desktop, ≥ 600 px of calendar): ruled grid, titles in the days */
+@container (min-width: 600px) {
+  .aui-mv-cal { position: static; padding: 6px 12px 12px; }
+  .aui-mv-head { padding-left: 4px; }
+  .aui-mv-dow { height: 30px; text-align: left; padding-left: 8px; column-gap: 1px; }
+  .aui-mv-month { gap: 1px; padding: 1px; border-radius: 10px; background: var(--aui-hair); }
+  .aui-mv-c { height: auto; min-height: 84px; align-items: stretch; gap: 2px; padding: 4px 6px 6px; border-radius: 0; background: var(--aui-card); }
+  .aui-mv-month > .aui-mv-c:nth-child(1) { border-top-left-radius: 9px; }
+  .aui-mv-month > .aui-mv-c:nth-child(7) { border-top-right-radius: 9px; }
+  .aui-mv-month > .aui-mv-c:nth-child(36) { border-bottom-left-radius: 9px; }
+  .aui-mv-month > .aui-mv-c:nth-child(42) { border-bottom-right-radius: 9px; }
+  .aui-mv-c[data-out] { background: color-mix(in oklab, var(--aui-fill) 55%, var(--aui-card)); }
+  .aui-mv-n { width: 26px; height: 26px; margin-left: -2px; font-size: var(--text-meta); }
+  .aui-mv-c[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--aui-accent); background: color-mix(in oklab, var(--aui-accent) 6%, var(--aui-card)); }
+  .aui-mv-c[aria-pressed="true"] .aui-mv-n { background: none; color: var(--aui-fg); }
+  .aui-mv-c[data-today] .aui-mv-n, .aui-mv-c[data-today][aria-pressed="true"] .aui-mv-n { background: var(--aui-accent); color: #fff; }
+  .aui-mv-c:focus-visible { box-shadow: inset 0 0 0 2px var(--aui-accent), var(--aui-ring); }
+  .aui-mv-flag { top: 7px; right: 7px; box-shadow: none; }
+  .aui-mv-marks { display: none; }
+  .aui-mv-chips { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  /* titles wrap to a second line before they are cut (≤ 18 字 titles fit); the full title is in the day's rows */
+  .aui-mv-chip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; padding: 2px 6px 2px 8px; border-radius: 5px; text-align: left;
+    font-size: var(--text-tiny); line-height: 16px; color: var(--aui-fg); background: color-mix(in oklab, var(--c) 15%, var(--aui-card)); box-shadow: inset 3px 0 0 var(--c); }
+  .aui-mv-chip[data-tone="bad"] { color: var(--aui-bad-ink); font-weight: var(--aui-w-med); }
+  .aui-mv-chip[data-tone="warn"] { color: var(--aui-warn-ink); font-weight: var(--aui-w-med); }
+  .aui-mv-more { padding-left: 8px; text-align: left; font-size: var(--text-tiny); line-height: 18px; color: var(--aui-fg2); }
+  .aui-mv-legend { padding: 10px 4px 0; }
+}
+@media (hover: hover) { .aui-mv-c:hover { background: var(--aui-fill); } }
+
+/* very wide (≥ 960 px): the day's rows in a column on the right, sticky under the top bar */
+@container (min-width: 960px) {
+  .aui-mv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 16px; }
+  .aui-mv-detail { position: sticky; top: calc(var(--aui-bar-h, 52px) + 12px); max-height: calc(100vh - var(--aui-bar-h, 52px) - 24px); overflow-y: auto; overscroll-behavior: contain; }
+}
+
+@media (prefers-reduced-motion: reduce) { .aui-mv-month[data-anim] { animation: none; } }

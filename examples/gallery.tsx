@@ -1,7 +1,7 @@
 // Component gallery: every built-in component, fed with real data from this machine and this repo.
 import {
   Headline, Section, Card, Grid, Split, Metric, Progress, Badge, Status, Alert, Empty, KV, Table, LineChart, BarChart, Timeline, Kanban, Log,
-  Markdown, Button, Choice, Select, Input, Textarea, Checkbox, Form, Decision, Disclosure, Slider, Heatmap, SegmentBar, WeekView, Steps,
+  Markdown, Button, Choice, Select, Input, Textarea, Checkbox, Form, Decision, Disclosure, Slider, Heatmap, SegmentBar, WeekView, MonthView, Steps,
   MapView, Graph, Sequence, ClassDiagram, Draggable, DropZone, Countdown, DataSource, Icon, every, exec, state, sh, bytes, fmt,
 } from "aui";
 import { readdirSync, readFileSync } from "node:fs";
@@ -102,6 +102,9 @@ export default function Page() {
           {["Write report", "Review PR"].map((t) => <Draggable value={t}><Badge icon="grip-vertical">{t}{placed.value[t] ? ` · ${new Date(placed.value[t]).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</Badge></Draggable>)}
         </div>
         <WeekView days={[0, 1, 2].map((i) => day0 + i * 86_400_000)} startHour={8} endHour={20} events={Object.entries(placed.value).map(([t, s]) => ({ start: s, end: s + 3_600_000, title: t, tone: "info" as const }))} slots={[{ start: day0 + 86_400_000 + 9 * 3_600_000, end: day0 + 86_400_000 + 12 * 3_600_000, label: "Deep work", icon: "brain" }]} onDrop={(v, s) => placed.update((p) => ({ ...p, [v]: s }))} />
+      </Card>
+      <Card title="Month view: recent commits by day">
+        <MonthView name="commit-day" events={commits.value.map((c: any) => ({ date: c.t, title: c.s, value: c.h, group: "git" }))} groups={{ git: { label: "commit", color: "s1" } }} />
       </Card>
       <Card title="Inputs">
         <Choice name="plan" variant="segmented" options={["A", "B", "C"]} value={picked.value} onPick={(v) => picked.set(v)} />

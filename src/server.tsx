@@ -12,8 +12,9 @@ import clientLayout from "./client-layout.js" with { type: "text" };
 import clientCharts from "./client-charts.js" with { type: "text" };
 import clientMap from "./client-map.js" with { type: "text" };
 import clientDeck from "./client-deck.js" with { type: "text" };
+import clientCalendar from "./client-calendar.js" with { type: "text" };
 // one <script>: the core first (it defines window.__aui), then the feature modules, then the first render pass
-const clientJs = [clientCore, clientLayout, clientCharts, clientMap, clientDeck, "window.__auiReady && window.__auiReady();"].join("\n");
+const clientJs = [clientCore, clientLayout, clientCharts, clientMap, clientDeck, clientCalendar, "window.__auiReady && window.__auiReady();"].join("\n");
 /** identifies this build's browser code: a page open in a browser compares it on every full update and reloads itself
  *  (when idle) after the framework was updated — the old page's JS can't apply a new framework's markup */
 const CLIENT_BUILD = Bun.hash(clientJs + (process.env.AUI_CLIENT_BUILD_SALT ?? "")).toString(36); // salt: tests simulate a framework update
