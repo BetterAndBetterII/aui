@@ -47,7 +47,7 @@ aui wait --page release --name ship  # Agent blocks until the person decides →
 - **Components** (all server-rendered; phone-first, light/dark, Chinese or English built-in text via `export const lang`):
   layout (`Headline`, `Section`, `Card`, `Grid`, `Split`, `Disclosure`, `Sheet`), numbers (`Metric`, `Progress`, `Countdown`, `KV`),
   data (`Table`, `LineChart`, `BarChart`, `SegmentBar`, `Heatmap`, `Kanban`, `Timeline`, `Log`, `Markdown`),
-  calendar (`WeekView` with drag-to-slot), maps (`MapView` — OpenStreetMap tiles proxied and cached by the server),
+  calendars (`MonthView` month grid for bills / deadlines with tap-a-day rows, `AgendaView`, `WeekView` with drag-to-slot), maps (`MapView` — OpenStreetMap tiles proxied and cached by the server),
   diagrams (`Graph` with animated diffs between two versions, `ClassDiagram`, `Sequence`), pan/zoom surfaces,
   inputs (`Button`, `Choice`, `Select`, `Slider`, `Input`, `Textarea`, `Checkbox`, `Form`, `Decision`, `Steps`, `Draggable`/`DropZone`), any lucide `Icon`.
 - **Style overrides in four layers**: theme variables (`export const theme` or `~/.aui/theme.css`), `class` on any component (merged with tailwind-merge — later wins), `classes` for inner parts, and `data-aui` / `data-part` selectors for page CSS (`export const css`).
@@ -68,14 +68,14 @@ curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/instal
 curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/install.sh | sh -s -- --skill
 ```
 
-Options: `--version v0.1.0` (a specific release), `--dir DIR` (instead of `~/.local/bin`), `--skill`,
+Options: `--version v0.2.0` (a specific release), `--dir DIR` (instead of `~/.local/bin`), `--skill`,
 `--skill-dir DIR` (repeatable). Make sure the install dir is on your `PATH`.
 
 **Manual download**: pick `aui-<os>-<arch>` from the [latest release](https://github.com/BetterAndBetterII/aui/releases/latest),
 check it against `SHA256SUMS`, make it executable:
 
 ```sh
-v=v0.1.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
+v=v0.2.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/aui-$t
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/SHA256SUMS
 grep " aui-$t\$" SHA256SUMS | sha256sum -c -      # macOS: shasum -a 256 -c

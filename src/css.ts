@@ -9,7 +9,8 @@ import layoutCss from "./layout.css" with { type: "text" };
 import chartsCss from "./charts.css" with { type: "text" };
 import mapCss from "./map.css" with { type: "text" };
 import deckCss from "./deck.css" with { type: "text" };
-const themeCss = [themeBase, layoutCss, chartsCss, mapCss, deckCss].join("\n");
+import calendarCss from "./calendar.css" with { type: "text" };
+const themeCss = [themeBase, layoutCss, chartsCss, mapCss, deckCss, calendarCss].join("\n");
 import { existsSync, readFileSync } from "node:fs";
 import { paths } from "./home";
 

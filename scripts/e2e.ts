@@ -20,6 +20,21 @@ const picked = state<string | null>("picked", null);
 export default () => <Decision layout="card" id="q-u" title="Ship it?" options={[{ value: "yes", label: "Ship", primary: true }, { value: "no", label: "Wait" }]} context={{ project: "e2e" }} onPick={(v) => picked.set(v)} onUndo={() => picked.set(null)} />;
 `,
 );
+// MonthView: fixed dates so the checks don't depend on today; onPick makes each day a logged action
+await Bun.write(
+  join(pages, "cal.tsx"),
+  `import { MonthView, state } from "aui";
+export const lang = "zh";
+const n = state("n", 0);
+const events = () => [
+  { id: "a", date: "2026-12-04", title: "WePC", value: "AUD 19.90", tone: "warn" as const, group: "manual" },
+  { id: "b", date: "2026-12-18", title: "Notion", value: "$" + (10 + n.value), group: "card" },
+  { id: "c", date: "2026-12-18", title: "Figma", value: "$15", group: "card" },
+  { id: "d", date: "2027-01-01", title: "OVH", value: "€409.95", group: "card" },
+];
+export default () => <MonthView name="bill" month="2026-12" today="2026-12-04" events={events()} groups={{ card: { label: "银行卡", color: "s1" }, manual: { label: "手动付", color: "s2" } }} onPick={() => {}} />;
+`,
+);
 const env = { ...process.env, AUI_HOME: home, AUI_CHROME_LIBS: process.env.AUI_CHROME_LIBS ?? join(process.env.HOME!, ".aui/chrome-libs") };
 const port = 7899;
 const run = async (args: string[]) => {
@@ -178,6 +193,29 @@ try {
   const r2 = await (await fetch(`http://127.0.0.1:${port}/p/undo/act`, { method: "POST", headers: { "content-type": "application/json" }, body })).json();
   const after2 = (await run(["actions", "--page", "undo", "--json", "--limit", "1000"])).split("\n").filter(Boolean).length;
   ok(r1.ok && r2.replay && r1.seq === r2.seq && after2 === before2 + 1, "same cid sent twice: one log record, the resend gets the first result");
+
+  // MonthView: tap a day → its rows (browser state, hash) + an onPick action; › and a swipe change the month
+  await b.goto(`http://127.0.0.1:${port}/p/cal`);
+  const calDay = () => b.eval<string>(`document.querySelector('.aui-mv-day[data-on]')?.getAttribute('data-mv-day') ?? ""`);
+  ok((await calDay()) === "2026-12-04" && (await b.eval(`document.querySelectorAll('.aui-mv-month[data-on] .aui-mv-c').length`)) === 42, "calendar: 6 × 7 days, today's rows shown first");
+  since = await lastSeqNow();
+  const calWait = Bun.spawn([bin, "wait", "--page", "cal", "--name", "bill", "--since", String(since), "--timeout", "20s"], { env, stdout: "pipe", stderr: "pipe" });
+  await tap(`.aui-mv-month[data-on] .aui-mv-c[data-mv-date="2026-12-18"]:not([data-out])`);
+  ok((await calDay()) === "2026-12-18" && (await b.eval(`document.querySelectorAll('.aui-mv-day[data-on] [data-aui=item]').length`)) === 2 && (await b.eval("location.hash")) === "#bill=2026-12-18", "calendar: tapping 18 shows its 2 rows, #bill=2026-12-18");
+  await calWait.exited;
+  ok(JSON.parse((await new Response(calWait.stdout).text()).trim() || "{}").value === "2026-12-18", "calendar: onPick reached aui wait (name bill, value 2026-12-18)");
+  await tap(`[data-mv-step="1"]`);
+  ok((await b.eval(`document.querySelector('.aui-mv-month[data-on]').getAttribute('data-mv-month')`)) === "2027-01" && (await calDay()) === "2027-01-01", "calendar: › opens January with its first bill picked");
+  const gr = await b.eval<{ x: number; y: number; w: number }>(`(() => { const r = document.querySelector('.aui-mv-months').getBoundingClientRect(); return { x: r.x + r.width * 0.2, y: r.y + r.height / 2, w: r.width }; })()`);
+  await b.cmd("Input.dispatchMouseEvent", { type: "mousePressed", x: gr.x, y: gr.y, button: "left", clickCount: 1 });
+  await b.cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: gr.x + gr.w * 0.3, y: gr.y, button: "left", buttons: 1 });
+  await b.cmd("Input.dispatchMouseEvent", { type: "mouseReleased", x: gr.x + gr.w * 0.6, y: gr.y, button: "left", clickCount: 1 });
+  await Bun.sleep(500);
+  ok((await b.eval(`document.querySelector('.aui-mv-month[data-on]').getAttribute('data-mv-month')`)) === "2026-12", "calendar: swiping right goes back to December");
+  await tap(`.aui-mv-month[data-on] .aui-mv-c[data-mv-date="2026-12-18"]:not([data-out])`);
+  await run(["data", "set", "cal", "n", "7"]); // the server re-renders that day's rows
+  await Bun.sleep(800);
+  ok((await calDay()) === "2026-12-18" && (await b.eval(`document.querySelector('.aui-mv-day[data-on]').innerText.includes("$17")`)), "calendar: a server re-render patches the rows and keeps the browser's day");
 } finally {
   await b.close();
   server.kill("SIGTERM");

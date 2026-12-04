@@ -47,7 +47,7 @@ aui wait --page release --name ship  # Agent 阻塞等待，人选完后输出 {
 - **组件**（全部服务端渲染；手机优先，深浅色；`export const lang = "zh"` 后内置文案为中文）：
   布局（`Headline`、`Section`、`Card`、`Grid`、`Split`、`Disclosure`、`Sheet` 抽屉）、数字（`Metric`、`Progress`、`Countdown`、`KV`）、
   数据（`Table`、`LineChart`、`BarChart`、`SegmentBar`、`Heatmap`、`Kanban`、`Timeline`、`Log`、`Markdown`）、
-  日历（`WeekView`，可拖到时段）、地图（`MapView`，OpenStreetMap 瓦片经服务端代理缓存）、
+  日历（`MonthView` 月历：账单 / 截止日期按天看、点日期看当天明细，`AgendaView` 按天分组列表，`WeekView` 可拖到时段）、地图（`MapView`，OpenStreetMap 瓦片经服务端代理缓存）、
   图（`Graph` 带两个版本间的变化动画、`ClassDiagram` 类图、`Sequence` 时序图）、可平移缩放的画布、
   输入（`Button`、`Choice`、`Select`、`Slider`、`Input`、`Textarea`、`Checkbox`、`Form`、`Decision`、`Steps`、`Draggable`/`DropZone`），以及任意 lucide `Icon`。
 - **样式覆写四层**：主题变量（`export const theme` 或 `~/.aui/theme.css`）、任意组件的 `class`（tailwind-merge 合并，后写的赢）、内部部件 `classes`、`data-aui` / `data-part` 选择器 + 页面 `export const css`。
@@ -67,13 +67,13 @@ curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/instal
 curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/install.sh | sh -s -- --skill
 ```
 
-参数：`--version v0.1.0`（指定版本）、`--dir 目录`（代替 `~/.local/bin`）、`--skill`、`--skill-dir 目录`（可写多次）。
+参数：`--version v0.2.0`（指定版本）、`--dir 目录`（代替 `~/.local/bin`）、`--skill`、`--skill-dir 目录`（可写多次）。
 安装目录要在 `PATH` 里。
 
 **手动下载**：从[最新版本](https://github.com/BetterAndBetterII/aui/releases/latest)下载 `aui-<系统>-<架构>`，用 `SHA256SUMS` 校验，加可执行权限：
 
 ```sh
-v=v0.1.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
+v=v0.2.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/aui-$t
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/SHA256SUMS
 grep " aui-$t\$" SHA256SUMS | sha256sum -c -      # macOS 用 shasum -a 256 -c

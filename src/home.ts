@@ -2,7 +2,7 @@ import { homedir, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { existsSync, readFileSync, mkdirSync } from "node:fs";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 export const DEFAULT_PORT = 7790;
 
 export function auiHome(): string {
