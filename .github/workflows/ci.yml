@@ -40,6 +40,6 @@ jobs:
           dist/aui version
           dist/aui --help >/dev/null
           dist/aui new smoke --template dashboard --dir "$RUNNER_TEMP/pages"
-          dist/aui check --no-shot "$RUNNER_TEMP/pages/smoke.tsx" examples/decisions.tsx skills/aui/examples/calendar-demo.tsx
+          dist/aui check --no-shot "$RUNNER_TEMP/pages/smoke.tsx" examples/decisions.tsx skills/aui/examples/calendar-demo.tsx examples/components-batch2-demo.tsx
       - name: Check install.sh syntax
         run: sh -n install.sh

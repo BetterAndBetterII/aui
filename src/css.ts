@@ -13,7 +13,8 @@ import calendarCss from "./calendar.css" with { type: "text" };
 import feedbackCss from "./feedback.css" with { type: "text" };
 import inputsCss from "./inputs.css" with { type: "text" };
 import tableCss from "./table.css" with { type: "text" };
-const themeCss = [themeBase, layoutCss, chartsCss, mapCss, deckCss, calendarCss, feedbackCss, inputsCss, tableCss].join("\n");
+import batch2Css from "./batch2-css";
+const themeCss = [themeBase, layoutCss, chartsCss, mapCss, deckCss, calendarCss, feedbackCss, inputsCss, tableCss, batch2Css].join("\n");
 import { existsSync, readFileSync } from "node:fs";
 import { paths } from "./home";
 

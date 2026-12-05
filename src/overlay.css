@@ -1,0 +1,77 @@
+/* aui overlays (appended to theme.css by css.ts): Dialog, AlertDialog, Popover, Tooltip, HoverCard.
+   Dialogs are native <dialog> in the top layer: centered from 640 px, a bottom sheet on phones (data-sheet).
+   Popovers are [popover=manual] elements placed next to their trigger by client-overlay.js (position: fixed). */
+
+/* ---------------------------------------------------------------- dialog */
+.aui-dlg-trigger, .aui-dlg-closer { display: contents; }
+.aui-dlg { position: fixed; inset: 0; margin: auto; padding: 0; border: 0; width: min(520px, calc(100vw - 32px)); max-width: none; max-height: min(85dvh, 880px);
+  background: var(--aui-overlay); color: var(--aui-fg); border-radius: 20px; box-shadow: var(--aui-shadow-pop), 0 0 0 1px var(--aui-hair); overflow: hidden; overscroll-behavior: contain; }
+.aui-dlg[open] { display: flex; flex-direction: column; animation: aui-dlg-in 180ms var(--aui-ease, ease-out); }
+.aui-dlg::backdrop { background: rgb(0 0 0 / .42); }
+.aui-dlg[open]::backdrop { animation: aui-b2-fade 180ms ease-out; }
+.aui-dlg[data-size="sm"] { width: min(400px, calc(100vw - 32px)); }
+.aui-dlg[data-size="lg"] { width: min(720px, calc(100vw - 32px)); }
+.aui-dlg[data-size="xl"] { width: min(960px, calc(100vw - 32px)); }
+.aui-dlg-grip { display: none; }
+.aui-dlg-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 10px; flex: none; }
+.aui-dlg-title { font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--aui-w-strong); text-wrap: balance; }
+.aui-dlg-desc { margin-top: 2px; font-size: var(--text-meta); line-height: var(--text-meta--line-height); color: var(--aui-fg2); }
+.aui-dlg-x { flex: none; width: 44px; height: 44px; margin: -10px -12px -6px 0; display: grid; place-items: center; cursor: pointer; color: var(--aui-fg2); -webkit-tap-highlight-color: transparent; }
+.aui-dlg-x > span { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 99px; background: var(--aui-fill); }
+@media (hover: hover) { .aui-dlg-x:hover > span { background: var(--aui-fill-strong); color: var(--aui-fg); } }
+.aui-dlg-x:focus-visible { outline: none; } .aui-dlg-x:focus-visible > span { box-shadow: var(--aui-ring); }
+.aui-dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.aui-dlg-head + .aui-dlg-foot { border-top: 0; }
+.aui-dlg-foot { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--aui-hair); }
+html:has(.aui-dlg[open]) { overflow: hidden; }
+@keyframes aui-dlg-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes aui-b2-sheet { from { transform: translateY(100%); } }
+@keyframes aui-b2-fade { from { opacity: 0; } }
+
+/* phones: bottom sheet, buttons full width in the thumb zone */
+@media (max-width: 639px) {
+  .aui-dlg[data-sheet] { margin: auto 0 0; width: 100%; max-height: 90dvh; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); box-shadow: var(--aui-shadow-pop); }
+  .aui-dlg[data-sheet][open] { animation: aui-b2-sheet 260ms cubic-bezier(.2, .8, .2, 1); }
+  .aui-dlg[data-sheet] .aui-dlg-grip { display: block; flex: none; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 99px; background: var(--aui-fill-strong); }
+  .aui-dlg[data-sheet] .aui-dlg-head { padding-top: 10px; }
+  .aui-dlg[data-sheet] .aui-dlg-foot { display: grid; grid-auto-flow: row; justify-content: stretch; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .aui-dlg[data-sheet] .aui-dlg-foot [data-aui="button"] { width: 100%; height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .aui-dlg[open], .aui-dlg[open]::backdrop, .aui-fpop:popover-open { animation: none !important; } }
+
+/* ---------------------------------------------------------------- alert dialog */
+.aui-adlg-main { display: flex; align-items: flex-start; gap: 14px; padding: 22px 20px 6px; }
+.aui-adlg-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 99px; background: var(--aui-accent-soft); }
+.aui-adlg-ic[data-tone="bad"] { background: var(--aui-bad-soft); }
+.aui-adlg-ic[data-tone="good"] { background: var(--aui-good-soft); }
+.aui-adlg-btns { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px 20px; }
+.aui-adlg-btn { position: relative; height: 44px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--aui-radius-ctl);
+  background: color-mix(in oklab, var(--aui-fill-strong) 75%, transparent); color: var(--aui-fg); font-weight: var(--aui-w-med); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.aui-adlg-btn[data-tone="danger"] { background: var(--aui-bad); color: #fff; font-weight: var(--aui-w-strong); }
+.aui-adlg-btn[data-tone="primary"] { background: var(--aui-accent); color: var(--aui-on-accent); font-weight: var(--aui-w-strong); }
+.aui-adlg-btn[data-tone="good"] { background: var(--aui-good); color: #fff; font-weight: var(--aui-w-strong); }
+.aui-adlg-btn:focus-visible { outline: none; box-shadow: var(--aui-ring); }
+.aui-adlg-btn:active { transform: scale(.98); }
+@media (max-width: 639px) {
+  .aui-adlg-main { padding-top: 12px; }
+  .aui-adlg-btns { flex-direction: column-reverse; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .aui-adlg-btn { width: 100%; height: 48px; }
+}
+
+/* ---------------------------------------------------------------- popover / tooltip / hover card */
+.aui-flt { display: inline; }
+.aui-flt-t { display: inline-block; max-width: 100%; vertical-align: middle; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.aui-flt-t.aui-flt-u { display: inline; vertical-align: baseline; text-decoration: underline dotted; text-decoration-color: var(--aui-fg3); text-underline-offset: 3px; }
+[data-aui="tooltip"] > .aui-flt-t.aui-flt-u { cursor: help; }
+.aui-flt-t:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--aui-ring); }
+.aui-fpop { position: fixed; inset: auto; left: 0; top: 0; margin: 0; padding: 12px 14px; border: 0; width: max-content; max-width: min(320px, calc(100vw - 16px)); max-height: min(70dvh, 520px); overflow: auto; overscroll-behavior: contain;
+  border-radius: 14px; background: var(--aui-overlay); color: var(--aui-fg); box-shadow: var(--aui-shadow-pop), 0 0 0 1px var(--aui-hair); font-size: var(--text-meta); line-height: var(--text-meta--line-height); text-align: left; white-space: normal; font-weight: var(--aui-w-reg); }
+.aui-fpop:popover-open { display: flex; flex-direction: column; gap: 8px; animation: aui-fpop-in 140ms ease-out; }
+.aui-fpop[data-placed="top"]:popover-open { animation-name: aui-fpop-in-up; }
+.aui-fpop-title { display: block; font-size: var(--text-body); line-height: var(--text-body--line-height); font-weight: var(--aui-w-strong); color: var(--aui-fg); }
+.aui-fpop-tooltip { padding: 6px 10px; border-radius: 8px; background: var(--aui-fg); color: var(--aui-card); box-shadow: 0 4px 14px rgb(0 0 0 / .18); font-weight: var(--aui-w-med); pointer-events: none; }
+.aui-fpop-tooltip:popover-open { gap: 2px; }
+.aui-fpop-hovercard { padding: 14px 16px; }
+.aui-fpop-popover { min-width: min(240px, calc(100vw - 16px)); }
+@keyframes aui-fpop-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes aui-fpop-in-up { from { opacity: 0; transform: translateY(4px); } }
