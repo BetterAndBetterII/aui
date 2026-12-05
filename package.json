@@ -19,7 +19,7 @@
     "tailwind-merge": "^3.7.1",
     "tailwindcss": "^4.3.5"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "repository": "github:BetterAndBetterII/aui",
   "description": "Agent → human pages: TSX pages that run on the server, update themselves, and send human input back to the Agent.",
