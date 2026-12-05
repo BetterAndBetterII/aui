@@ -69,7 +69,8 @@ export type ToWorker =
   | { t: "set"; id: number; key: string; value: any; merge?: boolean }
   | { t: "get"; id: number }
   | { t: "del"; id: number; key: string }
-  | { t: "refresh"; id: number };
+  | { t: "refresh"; id: number }
+  | { t: "upcfg"; id: number; v: number; h: string; expect?: string };
 
 function send(m: ToMain) {
   process.send?.(m);
@@ -225,6 +226,14 @@ export async function runWorker(file: string, name: string) {
       const st: Record<string, any> = { ...hub.stateData };
       for (const [k, s] of hub.states) st[k] = s.value;
       send({ t: "data", id: m.id, data: { state: st, tasks: tasksSnapshot(), title, v, updatedAt: hub.updatedAt } });
+    } else if (m.t === "upcfg") {
+      // an <Upload>'s limits (media.tsx), asked by the server before it accepts any file for handler h
+      let hd = (handlerTables.get(m.v) ?? handlerTables.get(v))?.get(m.h);
+      if (m.expect && hd?.name !== m.expect) {
+        hd = undefined;
+        for (const x of handlerTables.get(v)?.values() ?? []) if (x.name === m.expect && (x.fn as any).__auiUpload) hd = x;
+      }
+      send({ t: "data", id: m.id, data: { limits: (hd?.fn as any)?.__auiUpload ?? null } });
     } else if (m.t === "refresh") {
       await Promise.allSettled(hub.refreshers.map((r) => r()));
       schedule();

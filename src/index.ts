@@ -16,4 +16,11 @@ export { toast, Skeleton, Spinner, Loaded, isFirstLoad, CopyButton } from "./fee
 export type { ToastOptions, ToastMsg, SkeletonVariant, Loadable } from "./feedback";
 export * from "./inputs";
 export * from "./table";
+// components batch 2: overlays, media + upload, code, status strips, feeds / numbers, agent views
+export * from "./overlay";
+export * from "./media";
+export * from "./code";
+export * from "./stats";
+export * from "./controls";
+export * from "./agent";
 export { t, lang, tz } from "./i18n";

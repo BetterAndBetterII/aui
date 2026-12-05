@@ -1,0 +1,55 @@
+/* aui controls (appended to theme.css by css.ts): NumberInput, Stepper, PullRefresh, InfiniteList. */
+
+/* ---------------------------------------------------------------- number input / stepper */
+.aui-num { display: flex; align-items: stretch; height: 44px; min-width: 0; border-radius: var(--aui-radius-ctl); background: var(--aui-fill); transition: box-shadow 120ms; }
+.aui-num:focus-within { box-shadow: var(--aui-ring); }
+.aui-num-b { flex: none; width: 44px; display: grid; place-items: center; color: var(--aui-fg2); cursor: pointer; border-radius: var(--aui-radius-ctl); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.aui-num-b:active:not(:disabled) { background: var(--aui-fill-strong); }
+@media (hover: hover) { .aui-num-b:hover:not(:disabled) { color: var(--aui-fg); background: var(--aui-fill-strong); } }
+.aui-num-b:disabled { color: var(--aui-fg3); opacity: .45; cursor: default; }
+.aui-num-b:focus-visible { outline: none; box-shadow: inset var(--aui-ring); }
+.aui-num-mid { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.aui-num-in { width: 100%; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; text-align: center; font-size: 16px; font-weight: var(--aui-w-med); font-variant-numeric: tabular-nums; color: var(--aui-fg); }
+.aui-num-in::placeholder { color: var(--aui-fg3); font-weight: var(--aui-w-reg); }
+.aui-num-mid:has(.aui-num-unit) .aui-num-in { width: auto; field-sizing: content; min-width: 2ch; max-width: 100%; text-align: right; }
+.aui-num-unit { flex: none; font-size: var(--text-meta); color: var(--aui-fg3); }
+.aui-num[data-disabled] { opacity: .55; }
+/* compact stepper: a 36 px pill, hit areas still 44 px tall via padding of the row it sits in */
+.aui-num.aui-num-c { display: inline-flex; height: 36px; width: auto; border-radius: 99px; vertical-align: middle; }
+.aui-num-c .aui-num-b { width: 40px; border-radius: 99px; }
+.aui-num-c .aui-num-mid { flex: none; min-width: 2.5em; }
+.aui-num-c .aui-num-in { width: 3ch; field-sizing: content; min-width: 2ch; max-width: 6ch; font-size: 15px; }
+.aui-num-c .aui-num-mid:has(.aui-num-unit) .aui-num-in { width: 2ch; }
+@media (pointer: coarse) { .aui-num.aui-num-c { height: 40px; } .aui-num-c .aui-num-b { width: 44px; } }
+
+/* ---------------------------------------------------------------- pull to refresh */
+html:has(.aui-ptr) { overscroll-behavior-y: contain; } /* no browser pull-to-reload fighting ours */
+.aui-ptr { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.aui-ptr-ind { position: absolute; left: 0; right: 0; top: 0; height: 0; display: flex; align-items: flex-end; justify-content: center; gap: 8px; overflow: hidden; color: var(--aui-fg2); font-size: var(--text-meta); line-height: var(--text-meta--line-height); pointer-events: none; }
+.aui-ptr-ind > * { margin-bottom: 14px; }
+.aui-ptr-ic { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 99px; background: var(--aui-card); box-shadow: var(--aui-shadow-pop); color: var(--aui-accent-ink); }
+.aui-ptr-arrow { transition: transform 160ms; }
+.aui-ptr[data-state="release"] .aui-ptr-arrow { transform: rotate(180deg); }
+.aui-ptr-spin { display: none; }
+.aui-ptr[data-state="busy"] .aui-ptr-arrow { display: none; }
+.aui-ptr[data-state="busy"] .aui-ptr-spin { display: inline; }
+.aui-ptr-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.aui-ptr[data-pulling] .aui-ptr-body, .aui-ptr[data-pulling] .aui-ptr-bar { transition: none; }
+.aui-ptr-body, .aui-ptr-bar { transition: transform 260ms cubic-bezier(.2, .8, .2, 1); }
+.aui-ptr-bar { display: none; align-items: center; justify-content: flex-end; gap: 10px; min-height: 32px; margin-bottom: 8px; }
+.aui-ptr-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 99px; background: var(--aui-fill); color: var(--aui-fg2); font-size: var(--text-meta); font-weight: var(--aui-w-med); cursor: pointer; }
+.aui-ptr-btn:hover { background: var(--aui-fill-strong); color: var(--aui-fg); }
+.aui-ptr-btn:focus-visible { outline: none; box-shadow: var(--aui-ring); }
+.aui-ptr[data-state="busy"] .aui-ptr-btn svg { animation: v2spin .8s linear infinite; }
+@media (hover: hover) and (pointer: fine) { .aui-ptr-bar { display: flex; } .aui-ptr-ind { display: none; } }
+
+/* ---------------------------------------------------------------- infinite list */
+.aui-inf { display: flex; flex-direction: column; min-width: 0; }
+.aui-inf-box { overflow-y: auto; overscroll-behavior: contain; }
+.aui-inf-items { display: flex; flex-direction: column; min-width: 0; }
+.aui-inf-more { position: relative; align-self: stretch; height: 44px; margin-top: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--aui-radius-ctl);
+  color: var(--aui-accent-ink); font-size: var(--text-meta); font-weight: var(--aui-w-med); cursor: pointer; }
+@media (hover: hover) { .aui-inf-more:hover { background: var(--aui-fill); } }
+.aui-inf-more:focus-visible { outline: none; box-shadow: var(--aui-ring); }
+.aui-inf-more[data-aui-busy] { color: var(--aui-fg3); }
+.aui-inf-end { padding: 14px 0 6px; text-align: center; font-size: var(--text-meta); color: var(--aui-fg3); }

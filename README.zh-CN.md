@@ -52,6 +52,9 @@ aui wait --page release --name ship  # Agent 阻塞等待，人选完后输出 {
   输入（`Button`、`Choice`、`Select`、`Switch` 开关、`Combobox` 可搜索选择（上千条也行）/ `TagInput` 标签、`DatePicker` / `DateRangePicker` / `TimePicker`、`SearchBar` 浏览器端即时搜索、`Slider`、`Input`、`Textarea`、`Checkbox`、`Form`、`Decision`、`Steps`、`Draggable`/`DropZone`）、
   反馈（服务端回调里 `toast()` 推给点按的浏览器或所有浏览器、`Skeleton` 骨架、`Spinner`、数据源首次加载一行写法 `<Loaded source>`、`CopyButton` 以及 `Code` / `KV` 的 `copy`），以及任意 lucide `Icon`。
   选择器手机弹底部面板、桌面是浮层；选的过程在浏览器里，选定后发给服务端回调（进动作日志）或进 `Form`。演示：[`examples/components-batch1-demo.tsx`](examples/components-batch1-demo.tsx)。
+  第二批：浮层（`Dialog` 对话框——手机上是底部面板、`AlertDialog` 确认框、`Popover`、`Tooltip`、`HoverCard`），人和媒体（`Avatar`、`AvatarGroup` 叠放头像、`Image`、`Gallery` 相册 + 双指缩放灯箱、`Compare` 改前改后对比滑块、`Upload` 上传——文件存到页面目录，路径进动作日志），
+  代码（`CodeBlock` 高亮 / 行号 / 折叠 / 复制、`Diff` 统一或并排、`Tree` 文件树），状态条（`Tracker` 在线率色块、`BarList`、`CategoryBar`），列表与数字（`PullRefresh` 下拉刷新、`InfiniteList` 无限滚动、`NumberInput`、`Stepper`），
+  Agent 视图（`Trace` 运行轨迹：步骤 / 工具调用 / 耗时、`Message` + `MessageList` 流式消息自动贴底、`ProgressSteps` 发布 / 审批流程步骤条）。
 - **样式覆写四层**：主题变量（`export const theme` 或 `~/.aui/theme.css`）、任意组件的 `class`（tailwind-merge 合并，后写的赢）、内部部件 `classes`、`data-aui` / `data-part` 选择器 + 页面 `export const css`。
 - **其他机器的数据**：`POST /api/ingest/<kind>` 推送，页面用 `ingest(kind)` 读；格式和 hub 采集脚本见 [`docs/INGEST.md`](docs/INGEST.md)、[`hub/`](hub)。
 - **Agent 回路**：`aui wait --where project=… --where agent=…`、`--name '前缀*'`；记录里带所选选项的文字（`valueLabel`）。
@@ -140,6 +143,7 @@ aui wait --page hello             # Agent 这边：阻塞到人点了什么，�
 | [`decisions.tsx`](examples/decisions.tsx) | 决策卡、多选、表单、二次确认，`state` + `aui wait` |
 | [`machine.tsx`](examples/machine.tsx) | 用 `exec` 常驻跑 `vmstat -n 2`、图表、磁盘、实时 journal |
 | [`gallery.tsx`](examples/gallery.tsx) | 所有内置组件放在一页 |
+| [`components-batch2-demo.tsx`](examples/components-batch2-demo.tsx) | 第二批组件，分五个标签页：对话框 / 浮层 / 头像，相册灯箱 / 对比 / 上传，代码 / diff / 文件树，在线率 / 排行 / 步进器 / 无限滚动，Agent 轨迹 / 流式对话 / 流程步骤 |
 
 ## 安全
 
@@ -156,7 +160,7 @@ aui wait --page hello             # Agent 这边：阻塞到人点了什么，�
                        ├─ 变化时：Page() → 树 → 与上次对比 → 补丁 + 新 class 的 Tailwind CSS
                        └─ IPC ▲ 操作 / data set            │ 渲染结果
  aui serve（主进程）◀──────────┘                            ▼
-   ├─ HTTP：页面外壳、/p/<页面>/events（SSE）、/act、/api/*
+   ├─ HTTP：页面外壳、/p/<页面>/events（SSE）、/act、/upload、/api/*
    ├─ actions.jsonl（seq、page、kind、name、value、values、ok）
    └─ 页面进程崩溃自动重启（1s → 30s 退避）
  浏览器：按子节点路径应用补丁、morph DOM、把 click/change/submit 发回服务端

@@ -16,8 +16,9 @@ import clientCalendar from "./client-calendar.js" with { type: "text" };
 import clientFeedback from "./client-feedback.js" with { type: "text" };
 import clientInputs from "./client-inputs.js" with { type: "text" };
 import clientTable from "./client-table.js" with { type: "text" };
+import clientBatch2 from "./batch2-client";
 // one <script>: the core first (it defines window.__aui), then the feature modules, then the first render pass
-const clientJs = [clientCore, clientLayout, clientCharts, clientMap, clientDeck, clientCalendar, clientFeedback, clientInputs, clientTable, "window.__auiReady && window.__auiReady();"].join("\n");
+const clientJs = [clientCore, clientLayout, clientCharts, clientMap, clientDeck, clientCalendar, clientFeedback, clientInputs, clientTable, clientBatch2, "window.__auiReady && window.__auiReady();"].join("\n");
 /** identifies this build's browser code: a page open in a browser compares it on every full update and reloads itself
  *  (when idle) after the framework was updated — the old page's JS can't apply a new framework's markup */
 const CLIENT_BUILD = Bun.hash(clientJs + (process.env.AUI_CLIENT_BUILD_SALT ?? "")).toString(36); // salt: tests simulate a framework update
@@ -26,6 +27,7 @@ import { esc, normalize, innerHtml, ROOT_CLASS, ROOT_CLASS_WIDE } from "./render
 import { Css } from "./css";
 import { Card, Status, Time, Badge, Section, Headline, Timeline, Empty, Icon, Button, PageList, cx, type Tone } from "./components";
 import type { ToMain, ToWorker } from "./worker";
+import { handleUpload } from "./upload";
 
 void Fragment;
 
@@ -553,6 +555,12 @@ export class Server {
         const f = resolve(page.assets, decodeURIComponent(am[2]!));
         if (!f.startsWith(page.assets + "/") || !existsSync(f) || !statSync(f).isFile()) return new Response("not found", { status: 404 });
         return new Response(Bun.file(f), { headers: { "cache-control": "no-cache" } });
+      }
+      const um = /^\/p\/([\w.-]+)\/upload$/.exec(p);
+      if (um && req.method === "POST") {
+        const page = this.pages.get(um[1]!);
+        if (!page) return new Response("no such page", { status: 404 });
+        return handleUpload(page, req, (body) => this.act(page, body));
       }
       let m = /^\/p\/([\w.-]+)(\/(events|html|act))?\/?$/.exec(p);
       if (m) {

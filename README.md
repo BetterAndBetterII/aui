@@ -52,6 +52,9 @@ aui wait --page release --name ship  # Agent blocks until the person decides →
   inputs (`Button`, `Choice`, `Select`, `Switch`, `Combobox` (searchable, thousands of options) / `TagInput`, `DatePicker` / `DateRangePicker` / `TimePicker`, `SearchBar` (instant browser-side filter), `Slider`, `Input`, `Textarea`, `Checkbox`, `Form`, `Decision`, `Steps`, `Draggable`/`DropZone`),
   feedback (`toast()` from server callbacks to the tapping browser or all of them, `Skeleton`, `Spinner`, `<Loaded source>` for a source's first load, `CopyButton` and `copy` on `Code` / `KV`), any lucide `Icon`.
   Pickers open a bottom sheet on phones and a popover on desktop; picking is browser-side, the pick goes to the server callback (and the action log) or into the `Form`. Demo: [`examples/components-batch1-demo.tsx`](examples/components-batch1-demo.tsx).
+  Second batch: overlays (`Dialog` — bottom sheet on phones —, `AlertDialog`, `Popover`, `Tooltip`, `HoverCard`), people and media (`Avatar`, `AvatarGroup`, `Image`, `Gallery` with a pinch-zoom lightbox, `Compare` before / after slider, `Upload` — files land in the page's folder and the action log gets their paths),
+  code (`CodeBlock` with highlighting / line numbers / fold / copy, `Diff` unified or side by side, `Tree` file tree), status strips (`Tracker`, `BarList`, `CategoryBar`), feeds and numbers (`PullRefresh`, `InfiniteList`, `NumberInput`, `Stepper`),
+  agent views (`Trace` run steps / tool calls / timings, `Message` + `MessageList` streaming transcript that sticks to the bottom, `ProgressSteps` release / approval flow).
 - **Style overrides in four layers**: theme variables (`export const theme` or `~/.aui/theme.css`), `class` on any component (merged with tailwind-merge — later wins), `classes` for inner parts, and `data-aui` / `data-part` selectors for page CSS (`export const css`).
 - **Data from machines aui can't reach**: `POST /api/ingest/<kind>` + `ingest(kind)` in pages; format and a hub collector script in [`docs/INGEST.md`](docs/INGEST.md) and [`hub/`](hub).
 - **Agent loop details**: `aui wait --where project=… --where agent=…`, `--name 'prefix*'`; each record carries the chosen option's label (`valueLabel`).
@@ -148,6 +151,7 @@ Complete examples are in [`examples/`](examples):
 | [`decisions.tsx`](examples/decisions.tsx) | decision cards, multi-select, form, confirm dialog, `state` + `aui wait` |
 | [`machine.tsx`](examples/machine.tsx) | long-running `vmstat -n 2` via `exec`, charts, disks, live journal |
 | [`gallery.tsx`](examples/gallery.tsx) | every built-in component on one page |
+| [`components-batch2-demo.tsx`](examples/components-batch2-demo.tsx) | the second batch in five tabs: dialogs / popovers / avatars, gallery + lightbox / compare / upload, code / diff / tree, tracker / bar list / steppers / infinite list, agent trace / streaming chat / progress steps |
 
 ## Security model
 
@@ -164,7 +168,7 @@ Complete examples are in [`examples/`](examples):
                        ├─ on change: Page() → tree → diff vs previous → patch ops + Tailwind CSS for new classes
                        └─ IPC ▲ actions / data set         │ renders
  aui serve (main) ◀────────────┘                            ▼
-   ├─ HTTP: shell HTML, /p/<page>/events (SSE), /act, /api/*
+   ├─ HTTP: shell HTML, /p/<page>/events (SSE), /act, /upload, /api/*
    ├─ actions.jsonl (seq, page, kind, name, value, values, ok)
    └─ restarts crashed page processes (1s → 30s backoff)
  browser: applies patches by child-index path, morphs DOM, forwards click/change/submit
