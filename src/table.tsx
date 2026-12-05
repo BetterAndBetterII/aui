@@ -113,7 +113,7 @@ export function DataTable<R extends Record<string, any>>({
   name?: string;
   columns: (DataColumn<R> | string)[];
   rows: R[];
-  /** row id: a field name or a function (default row.id, else the index) */
+  /** row id: a field name or a function (default row.id, else the index — give a stable id when rows can change and you use bulk actions) */
   rowKey?: string | ((row: R, i: number) => string | number);
   /** a search box (true, or its placeholder) */
   search?: boolean | string;
@@ -320,7 +320,7 @@ export function DataTable<R extends Record<string, any>>({
               {ci === 0 ? (
                 <span class="aui-dt-cell1">
                   {selectable && (
-                    <label class="aui-dt-ckl">
+                    <label class="aui-dt-ckl" data-aui-multi="">
                       <input type="checkbox" class="aui-dt-ckin aui-dt-ck" name={name} value={key} data-dt-ck="" aria-label={textLabel(col) + " " + (typeof raw === "string" || typeof raw === "number" ? raw : key)} />
                       <span class="aui-dt-box" aria-hidden="true" />
                     </label>
@@ -362,7 +362,6 @@ export function DataTable<R extends Record<string, any>>({
       data-sort={sortKey ? `${sortKey}:${sortDir}` : undefined}
       data-total={server && total != null ? String(total) : undefined}
       data-page={server ? String(page) : undefined}
-      data-aui-multi={selectable ? "" : undefined}
     >
       {server && <i class="aui-dt-qh" hidden onChange={(ev: ActionEvent) => onQuery!(normQuery(ev.value), ev)} action={`${name}:query`} />}
       {toolbar}

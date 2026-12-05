@@ -191,7 +191,7 @@ export async function runWorker(file: string, name: string) {
       if (!hd) return send({ t: "actres", id: m.id, ok: false, error: "This control is stale; the page has changed. Try again." });
       const meta = { kind: hd.kind, name: hd.name, label: hd.label, ...(hd.undoMs ? { undoMs: hd.undoMs } : {}) };
       // toast() inside the callback (also after an await) knows which browser tapped
-      const scope = { tid: typeof m.tid === "string" ? m.tid : undefined, toasts: [] as ToastMsg[] };
+      const scope = { tid: typeof m.tid === "string" ? m.tid : undefined, toasts: [] as ToastMsg[], done: false };
       const toasts = () => (scope.toasts.length ? { toasts: scope.toasts } : {});
       try {
         const fn = hd.fn;
@@ -201,6 +201,9 @@ export async function runWorker(file: string, name: string) {
         const msg = e instanceof Error ? e.message : String(e);
         console.error(`[aui] callback ${hd.name} failed: ${msg}`);
         send({ t: "actres", id: m.id, ok: false, error: msg, meta, ...toasts() });
+      } finally {
+        // timers / source refreshes the callback started keep this async context: from now on they are not "this tap"
+        scope.done = true;
       }
       // a person is waiting for this one: render now instead of waiting out the 150 ms throttle
       if (renderTimer) clearTimeout(renderTimer);

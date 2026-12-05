@@ -44,7 +44,7 @@ export interface ToastMsg {
 }
 
 /** Set by the page process while a callback runs (src/worker.ts): which browser tab tapped, toasts raised so far. */
-export const actionScope = new AsyncLocalStorage<{ tid?: string; toasts: ToastMsg[] }>();
+export const actionScope = new AsyncLocalStorage<{ tid?: string; toasts: ToastMsg[]; /** the callback has answered: timers it started (a source's refresh) no longer belong to that tap */ done?: boolean }>();
 let sink: ((t: ToastMsg, tid: string | undefined) => void) | null = null;
 /** The page process wires this to the server (src/worker.ts). */
 export function setToastSink(fn: ((t: ToastMsg, tid: string | undefined) => void) | null) {
@@ -68,7 +68,8 @@ export function toast(text: any, opts: ToastOptions = {}): ToastMsg {
     ms: Math.max(800, Number(opts.ms) || (tone === "bad" || tone === "warn" ? 5000 : 2600)),
     ...(icon ? { svg: innerHtml(normalize(<Icon name={icon} size={18} />).root) } : {}),
   };
-  const scope = actionScope.getStore();
+  const s0 = actionScope.getStore();
+  const scope = s0 && !s0.done ? s0 : undefined;
   if (scope && opts.to !== "all") {
     // back to the tapping browser: in the /act answer (always) and over its live connection (right away)
     scope.toasts.push(msg);

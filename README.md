@@ -46,10 +46,12 @@ aui wait --page release --name ship  # Agent blocks until the person decides →
 
 - **Components** (all server-rendered; phone-first, light/dark, Chinese or English built-in text via `export const lang`):
   layout (`Headline`, `Section`, `Card`, `Grid`, `Split`, `Disclosure`, `Sheet`), numbers (`Metric`, `Progress`, `Countdown`, `KV`),
-  data (`Table`, `LineChart`, `BarChart`, `SegmentBar`, `Heatmap`, `Kanban`, `Timeline`, `Log`, `Markdown`),
+  data (`DataTable` — sort / filter / search / pages / row selection with bulk actions / expandable rows, a card list on phones; `Table`, `LineChart`, `BarChart`, `SegmentBar`, `Heatmap`, `Kanban`, `Timeline`, `Log`, `Markdown`),
   calendars (`MonthView` month grid for bills / deadlines with tap-a-day rows, `AgendaView`, `WeekView` with drag-to-slot), maps (`MapView` — OpenStreetMap tiles proxied and cached by the server),
   diagrams (`Graph` with animated diffs between two versions, `ClassDiagram`, `Sequence`), pan/zoom surfaces,
-  inputs (`Button`, `Choice`, `Select`, `Slider`, `Input`, `Textarea`, `Checkbox`, `Form`, `Decision`, `Steps`, `Draggable`/`DropZone`), any lucide `Icon`.
+  inputs (`Button`, `Choice`, `Select`, `Switch`, `Combobox` (searchable, thousands of options) / `TagInput`, `DatePicker` / `DateRangePicker` / `TimePicker`, `SearchBar` (instant browser-side filter), `Slider`, `Input`, `Textarea`, `Checkbox`, `Form`, `Decision`, `Steps`, `Draggable`/`DropZone`),
+  feedback (`toast()` from server callbacks to the tapping browser or all of them, `Skeleton`, `Spinner`, `<Loaded source>` for a source's first load, `CopyButton` and `copy` on `Code` / `KV`), any lucide `Icon`.
+  Pickers open a bottom sheet on phones and a popover on desktop; picking is browser-side, the pick goes to the server callback (and the action log) or into the `Form`. Demo: [`examples/components-batch1-demo.tsx`](examples/components-batch1-demo.tsx).
 - **Style overrides in four layers**: theme variables (`export const theme` or `~/.aui/theme.css`), `class` on any component (merged with tailwind-merge — later wins), `classes` for inner parts, and `data-aui` / `data-part` selectors for page CSS (`export const css`).
 - **Data from machines aui can't reach**: `POST /api/ingest/<kind>` + `ingest(kind)` in pages; format and a hub collector script in [`docs/INGEST.md`](docs/INGEST.md) and [`hub/`](hub).
 - **Agent loop details**: `aui wait --where project=… --where agent=…`, `--name 'prefix*'`; each record carries the chosen option's label (`valueLabel`).

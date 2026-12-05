@@ -218,6 +218,17 @@ export function formatDay(k: string, opts: { weekday?: boolean; today?: string }
   if (zh()) return `${y !== thisYear ? `${y}年` : ""}${m}月${d}日${wk ? ` 周${WD_ZH[wd]}` : ""}`;
   return `${wk ? `${WD_EN[wd]} ` : ""}${d} ${MON[m - 1]}${y !== thisYear ? ` ${y}` : ""}`;
 }
+/** The field text of a date: the day, and the weekday as its own part that gives way first in a narrow field. */
+function dayShow(k: string, today: string) {
+  const wd = new Date(`${k}T00:00:00Z`).getUTCDay();
+  return (
+    <span class={cx("aui-pk-text aui-pk-dt", !zh() && "aui-pk-dt-rev")}>
+      <span class="aui-pk-dm">{formatDay(k, { weekday: false, today })}</span>
+      <span class="aui-pk-wd">{zh() ? `周${WD_ZH[wd]}` : WD_EN[wd]}</span>
+    </span>
+  );
+}
+
 /** A range for display: 12月1日 – 12月7日 / 1 Dec – 7 Dec. */
 export function formatRange(a: string, b: string, today?: string): string {
   if (!b || a === b) return formatDay(a, { today });
@@ -247,7 +258,7 @@ export function DatePicker({ name, value, onPick, label, hint, error, placeholde
   const v = value && ISO_DAY.test(value) ? value : "";
   const ph = placeholder ?? tr("Pick a date");
   return (
-    <Picker kind="date" name={name} label={label} hint={hint} error={error} values={v ? [v] : []} show={v ? <span class="aui-pk-text">{formatDay(v, { today })}</span> : placeholderEl(ph)} onPick={onPick ? (ev: ActionEvent) => onPick(String(ev.value ?? ""), ev) : undefined} disabled={disabled} required={required} icon="calendar" placeholder={ph} clearable={clearable} class={c} data={{ ...data, "data-presets": presetData(presets, ["today", "tomorrow", "nextMonday"]) }} />
+    <Picker kind="date" name={name} label={label} hint={hint} error={error} values={v ? [v] : []} show={v ? dayShow(v, today) : placeholderEl(ph)} onPick={onPick ? (ev: ActionEvent) => onPick(String(ev.value ?? ""), ev) : undefined} disabled={disabled} required={required} icon="calendar" placeholder={ph} clearable={clearable} class={c} data={{ ...data, "data-presets": presetData(presets, ["today", "tomorrow", "nextMonday"]) }} />
   );
 }
 

@@ -72,7 +72,10 @@
     return -1;
   }
   function state(el) {
-    if (el.__dt) return el.__dt;
+    // the element may have been reused for another table (morph): its view state doesn't carry over
+    if (el.__dt && el.__dtName === el.getAttribute("data-aui-dt")) return el.__dt;
+    el.__dtName = el.getAttribute("data-aui-dt");
+    el.__moved = false;
     var s = { sort: parseSort(el.getAttribute("data-sort")), filters: {}, q: "", ext: "", page: 1, shown: 0, sel: {}, open: {} };
     var nm = el.getAttribute("data-aui-dt");
     if (!server(el) && nm) {
@@ -126,20 +129,21 @@
           return x.r;
         });
       }
-      // put the rows in display order (detail rows ride along); hidden rows go last
+      // put the rows in display order (detail rows ride along; hidden rows go last); no sort = the server's order
       if (ci >= 0 || el.__moved) {
-        var inM = new Set(matched), frag = document.createDocumentFragment();
+        var want = [], inM = new Set(matched);
         var put = function (r) {
-          frag.appendChild(r);
+          want.push(r);
           var d = details[r.getAttribute("data-key")];
-          if (d) frag.appendChild(d);
+          if (d) want.push(d);
         };
-        (ci >= 0 ? matched : rows).forEach(put);
-        if (ci >= 0)
+        if (ci >= 0) {
+          matched.forEach(put);
           rows.forEach(function (r) {
             if (!inM.has(r)) put(r);
           });
-        tb.appendChild(frag);
+        } else serverOrder(tb).forEach(put);
+        reorder(tb, want);
         el.__moved = ci >= 0;
       }
     }
@@ -423,6 +427,29 @@
     true,
   );
 
+  /** data rows in the server's order (by data-i) */
+  function serverOrder(tb) {
+    return rowsOf(tb).sort(function (a, b) {
+      return (+a.getAttribute("data-i") || 0) - (+b.getAttribute("data-i") || 0);
+    });
+  }
+  /** put tbody children in `want` order — only if they aren't already (moving nodes blurs a focused control) */
+  function reorder(tb, want) {
+    var kids = tb.children, same = kids.length === want.length;
+    for (var i = 0; same && i < want.length; i++) if (kids[i] !== want[i]) same = false;
+    if (same) return;
+    var f = document.activeElement, keep = f && tb.contains(f) ? f : null;
+    var frag = document.createDocumentFragment();
+    want.forEach(function (n) {
+      frag.appendChild(n);
+    });
+    // anything else in the tbody (nothing, normally) stays after
+    tb.insertBefore(frag, tb.firstChild);
+    if (keep && document.activeElement !== keep)
+      try {
+        keep.focus({ preventScroll: true });
+      } catch (e) {}
+  }
   /** does this patch reach into `node`? (a full render always does) */
   function touches(m, node) {
     if (!m || !m.ops) return true;
@@ -448,11 +475,7 @@
         var d = (+a.getAttribute("data-i") || 0) - (+b.getAttribute("data-i") || 0);
         return d || (a.classList.contains("aui-dt-detail") ? 1 : 0) - (b.classList.contains("aui-dt-detail") ? 1 : 0);
       });
-      var frag = document.createDocumentFragment();
-      kids.forEach(function (k) {
-        frag.appendChild(k);
-      });
-      tb.appendChild(frag);
+      reorder(tb, kids);
       el.__moved = false;
     });
   });

@@ -66,7 +66,9 @@ describe("DataTable (browser mode)", () => {
     let got: any;
     const out = normalize(<DataTable name="orders" columns={cols} rows={rows} selectable actions={[{ label: "Archive", confirm: "Archive {n} orders?", tone: "danger", onRun: (keys) => (got = keys) }]} />);
     const h = innerHtml(out.root);
-    expect(h).toContain('data-aui-multi=""'); // in a Form: values.orders is the picked keys
+    // in a Form: values.orders is the picked keys (always an array); only those checkboxes are multi-value
+    expect(count(h, /<label class="aui-dt-ckl" data-aui-multi="">/g)).toBe(3);
+    expect(h).not.toMatch(/data-aui="datatable"[^>]*data-aui-multi/);
     expect(count(h, /<input type="checkbox" class="aui-dt-ckin aui-dt-ck" name="orders" value="/g)).toBe(3);
     expect(count(h, /data-dt-all=""/g)).toBe(2); // header + selection bar
     expect(h).toContain('class="aui-dt-selbar" hidden=""');

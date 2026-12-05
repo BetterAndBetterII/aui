@@ -39,6 +39,20 @@ describe("toast()", () => {
     expect(t.k).toMatch(/\w+-\w+-\w+/);
   });
 
+  test("timers a callback started (a source refresh) are not that tap once it answered", async () => {
+    const sent = capture();
+    const scope = { tid: "tab1", toasts: [] as ToastMsg[], done: false };
+    let later: () => void = () => {};
+    await actionScope.run(scope, async () => {
+      later = () => setTimeout(() => toast("source says hi"), 0) as any;
+      later();
+    });
+    scope.done = true; // what the worker does after answering
+    await Bun.sleep(5);
+    expect(sent.at(-1)![1]).toBeUndefined(); // to everyone
+    expect(scope.toasts).toHaveLength(0); // nothing piles up on the finished tap
+  });
+
   test("to: all, or outside any callback: every viewer; warn / bad stay longer; neutral has no icon", async () => {
     const sent = capture();
     const scope = { tid: "tab1", toasts: [] as ToastMsg[] };

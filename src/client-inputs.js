@@ -220,7 +220,11 @@
           })
           .join("") +
         "</span>";
-    else show.innerHTML = '<span class="aui-pk-text' + (kindOf(el) === "time" ? " tabular-nums" : "") + '">' + escHtml(textOf(el, vals)) + "</span>";
+    else if (kindOf(el) === "date") {
+      // same parts as dayShow() in inputs.tsx: the weekday gives way first in a narrow field
+      var t0 = todayOf(el), wd = dow(vals[0]);
+      show.innerHTML = '<span class="aui-pk-text aui-pk-dt' + (ZH ? "" : " aui-pk-dt-rev") + '"><span class="aui-pk-dm">' + escHtml(fmtDay(vals[0], t0, ZH, false)) + '</span><span class="aui-pk-wd">' + (ZH ? "周" + WD_ZH.charAt(wd) : WD_EN[wd]) + "</span></span>";
+    } else show.innerHTML = '<span class="aui-pk-text' + (kindOf(el) === "time" ? " tabular-nums" : "") + '">' + escHtml(textOf(el, vals)) + "</span>";
     var clr = el.querySelector(".aui-pk-clear");
     if (clr) clr.hidden = !vals.length;
     el.removeAttribute("data-pk-bad");
@@ -236,19 +240,31 @@
   /** the human picked `vals`: show it, and send it when the page has onPick (send=false: only show, e.g. while a
    *  multiple pick is still open) */
   function commit(el, vals, send) {
-    if (el.__sel === undefined) el.__base = el.getAttribute("data-value");
-    el.__sel = vals.slice();
+    if (el.__sel === undefined) {
+      el.__base = el.getAttribute("data-value");
+      el.__selName = el.getAttribute("data-name");
+    }
+    var mine = (el.__sel = vals.slice());
     draw(el, vals);
     var h = el.getAttribute("data-aui-change");
     if (!h || send === false) return;
-    if (same(vals, serverVal(el))) return; // nothing new for the server
+    // compare with what we last sent (pick B, then the original A again before B lands: A must still go)
+    if (same(vals, el.__sent !== undefined ? el.__sent : serverVal(el))) return;
+    el.__sent = vals.slice();
     A.send(el, h, { value: wire(el, vals), valueLabel: textOf(el, vals).slice(0, 200) || undefined }).then(function (ok) {
-      // refused / cancelled: back to what the server has
-      if (!ok && el.__sel !== undefined) {
-        delete el.__sel;
-        restore(el);
-      }
+      if (el.__sel !== mine) return; // picked again meanwhile
+      if (!ok) return drop(el); // refused / cancelled: back to what the server has
+      // the callback ran, but if the server never renders this value it didn't keep it (validation, "no past dates"):
+      // stop showing a pick the server refused
+      setTimeout(function () {
+        if (el.__sel === mine && el.getAttribute("data-value") === el.__base) drop(el);
+      }, 2500);
     });
+  }
+  function drop(el) {
+    delete el.__sel;
+    delete el.__sent;
+    restore(el);
   }
   function restore(el) {
     var show = el.querySelector(".aui-pk-show"), box = el.querySelector(".aui-pk-vals");
@@ -269,8 +285,11 @@
   A.after.push(function () {
     q("[data-aui-pk]").forEach(function (el) {
       if (el.__sel === undefined) return;
-      if (el.getAttribute("data-value") !== el.__base) delete el.__sel; // the server moved on: its value wins
-      else draw(el, el.__sel);
+      // the server moved on (its value wins), or morph reused this element for another control
+      if (el.getAttribute("data-value") !== el.__base || el.getAttribute("data-name") !== el.__selName) {
+        delete el.__sel;
+        delete el.__sent;
+      } else draw(el, el.__sel);
     });
     if (open && !document.contains(open.el)) close(true);
   });
@@ -380,17 +399,27 @@
       close();
       return;
     }
-    if (e.key === "Tab" && open.pop) close(true);
+    if (e.key === "Tab" && open.pop) {
+      // move between the panel's controls; leaving the panel closes it
+      var o = open;
+      setTimeout(function () {
+        if (open === o && !o.panel.contains(document.activeElement)) close(true);
+      }, 0);
+    }
   }
   window.addEventListener("resize", function () {
     if (open && open.pop !== popMq.matches) close(true);
     else place();
   });
-  // a page scroll moves the field away from its popover: close it (scrolls inside the panel are fine)
+  // the page scrolls under a popover: it follows its field, and closes once the field is off screen
+  // (scrolls inside the panel are fine)
   window.addEventListener(
     "scroll",
     function (e) {
-      if (open && open.pop && !(e.target && e.target.nodeType === 1 && open.panel.contains(e.target))) close(true);
+      if (!open || !open.pop || (e.target && e.target.nodeType === 1 && open.panel.contains(e.target))) return;
+      var btn = open.el.querySelector(".aui-pk-btn") || open.el, r = btn.getBoundingClientRect();
+      if (r.bottom < 52 || r.top > innerHeight) close(true);
+      else place();
     },
     true,
   );
@@ -485,6 +514,12 @@
       place();
     });
     inp.addEventListener("keydown", listKeys);
+    // no search box (short lists): the list itself takes ↑ ↓ Enter
+    var hasSearch = !!sb.parentNode;
+    if (!hasSearch) {
+      list.tabIndex = 0;
+      list.addEventListener("keydown", listKeys);
+    }
     list.addEventListener("click", function (e) {
       var o = e.target.closest(".aui-pk-opt");
       if (o) choose(+o.getAttribute("data-i"));
@@ -495,14 +530,19 @@
     open.draw();
     open.after = function () {
       // phones: the keyboard covers half the screen, so only jump into the box for long lists / new tags
-      if (open.pop || create || opts.length > 30) {
-        if (sb.parentNode)
-          try {
-            inp.focus({ preventScroll: true });
-          } catch (e) {}
-      }
+      if (hasSearch && (open.pop || create || opts.length > 30))
+        try {
+          inp.focus({ preventScroll: true });
+        } catch (e) {}
       var s = list.querySelector('[aria-selected="true"]');
       if (s && !open.multi) s.scrollIntoView({ block: "center" });
+      if (!hasSearch && (open.pop || kbd)) {
+        if (s) activate(+s.getAttribute("data-i"), true);
+        else activate(0, true);
+        try {
+          list.focus({ preventScroll: true });
+        } catch (e) {}
+      }
     };
   }
   function mark(text, ts) {
@@ -517,10 +557,9 @@
     var els = open.list.querySelectorAll(".aui-pk-opt");
     for (var k = 0; k < els.length; k++) els[k].toggleAttribute("data-active", k === i);
     open.active = i;
-    if (open.inp) {
-      if (i >= 0) open.inp.setAttribute("aria-activedescendant", "aui-pk-o" + i);
-      else open.inp.removeAttribute("aria-activedescendant");
-    }
+    var ad = open.inp && open.inp.parentNode ? open.inp : open.list;
+    if (i >= 0) ad.setAttribute("aria-activedescendant", "aui-pk-o" + i);
+    else ad.removeAttribute("aria-activedescendant");
     if (i >= 0 && els[i] && !quiet) els[i].scrollIntoView({ block: "nearest" });
   }
   function listKeys(e) {
@@ -733,6 +772,23 @@
         paint();
       }
     });
+    // keyboard: arrows move a day / a week (the month follows), Enter / Space pick (buttons)
+    grid.addEventListener("keydown", function (e) {
+      var step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      var cur = e.target.getAttribute && e.target.getAttribute("data-d");
+      if (!step || !cur) return;
+      e.preventDefault();
+      var d = addDays(cur, step);
+      if (d.slice(0, 7) !== open.month) {
+        open.month = d.slice(0, 7);
+        paint();
+      }
+      var b = grid.querySelector('[data-d="' + d + '"]');
+      if (b)
+        try {
+          b.focus({ preventScroll: true });
+        } catch (er) {}
+    });
     // phones: swipe the grid sideways to change month
     var sx = null;
     grid.addEventListener("touchstart", function (e) {
@@ -749,7 +805,7 @@
     }, { passive: true });
     open.after = function () {
       if (kbd) {
-        var f = grid.querySelector('[aria-pressed="true"],[data-edge],[data-today]');
+        var f = grid.querySelector('[aria-pressed="true"]:not([data-out]),[data-edge]:not([data-out]),[data-today]:not([data-out])') || grid.querySelector(".aui-pk-day:not([data-out])");
         if (f)
           try {
             f.focus({ preventScroll: true });
@@ -835,6 +891,7 @@
       if (!f || !f.querySelectorAll) return;
       q("[data-aui-pk]", f).forEach(function (el) {
         delete el.__sel;
+        delete el.__sent;
         if (el.__srv) restore(el);
       });
     },
@@ -844,7 +901,9 @@
   // ---------------------------------------------------------------- SearchBar
   var SKEY = "aui:" + A.base + ":search:";
   function sbParts(sb) {
-    return { inp: sb.querySelector(".aui-search-in"), x: sb.querySelector(".aui-search-x"), n: sb.querySelector(".aui-search-n"), none: sb.querySelector(".aui-search-none"), noneT: sb.querySelector(".aui-search-none-t") };
+    // its own parts only (a DataTable inside has a search box with the same classes)
+    var box = sb.querySelector(":scope > .aui-search-box"), none = sb.querySelector(":scope > .aui-search-none");
+    return { inp: box && box.querySelector(".aui-search-in"), x: box && box.querySelector(".aui-search-x"), n: box && box.querySelector(".aui-search-n"), none: none, noneT: none && none.querySelector(".aui-search-none-t") };
   }
   function scopes(sb) {
     var t = sb.getAttribute("data-target");
@@ -966,8 +1025,9 @@
   var sbTimer = 0;
   document.addEventListener("input", function (e) {
     var inp = e.target;
-    if (!inp.classList || !inp.classList.contains("aui-search-in")) return;
+    if (!inp.classList || !inp.classList.contains("aui-search-in") || inp.hasAttribute("data-dt-q")) return; // a DataTable's own box: client-table.js
     var sb = inp.closest(".aui-search");
+    if (!sb) return;
     var nm = sb.getAttribute("data-aui-search");
     if (nm)
       try {
@@ -980,8 +1040,10 @@
   });
   document.addEventListener("click", function (e) {
     var x = e.target.closest && e.target.closest(".aui-search-x");
-    if (!x) return;
-    var sb = x.closest(".aui-search"), P = sbParts(sb);
+    if (!x || x.hasAttribute("data-dt-qx")) return;
+    var sb = x.closest(".aui-search");
+    if (!sb) return;
+    var P = sbParts(sb);
     P.inp.value = "";
     P.inp.dispatchEvent(new Event("input", { bubbles: true }));
     P.inp.focus();
@@ -1009,6 +1071,7 @@
   A.after.push(function (initial) {
     q(".aui-search").forEach(function (sb) {
       var P = sbParts(sb), nm = sb.getAttribute("data-aui-search");
+      if (P.inp && P.inp.hasAttribute("data-dt-q")) return;
       if (initial && nm && P.inp && !P.inp.value)
         try {
           P.inp.value = sessionStorage.getItem(SKEY + nm) || "";

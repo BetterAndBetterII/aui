@@ -57,6 +57,7 @@
 .aui-dt-cell1 { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .aui-dt-title { min-width: 0; overflow-wrap: anywhere; }
 .aui-dt-nil { color: var(--aui-fg3); }
+.aui-dt-v > .inline-flex, .aui-dt-title > .inline-flex { vertical-align: middle; } /* Status / Badge: an icon is their baseline */
 .aui-dt-sortbtn { display: inline-flex; align-items: center; gap: 4px; height: 30px; margin: 0 -6px; padding: 0 6px; border-radius: 6px; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
 .aui-dt-sortbtn:hover { background: var(--aui-fill); color: var(--aui-fg2); }
 .aui-dt-si { display: inline-flex; }

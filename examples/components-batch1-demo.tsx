@@ -70,6 +70,7 @@ const slow = every("10m", async () => {
 }, { initial: [] as { name: string; load: string; ok: boolean }[], name: "machines" });
 
 const label = (v: string) => PEOPLE.find((p) => p.value === v)?.label ?? v;
+const isWeekend = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay());
 
 // server-mode table: 200 log lines, the server sorts / filters / pages
 const LOGS = Array.from({ length: 200 }, (_, i) => ({ id: `L${i + 1}`, level: (["info", "warn", "error", "info"] as const)[i % 4]!, svc: ["api", "worker", "web"][i % 3]!, msg: ["请求完成", "重试第 2 次", "数据库超时", "缓存命中"][i % 4]!, ms: (i * 37) % 900 }));
@@ -137,7 +138,7 @@ export default function Page() {
         <Grid cols={1} wide={2}>
           <Card title="单独使用" subtitle="选完就发到服务端">
             <div class="flex flex-col gap-3.5">
-              <DatePicker name="due" label="截止日期" value={due.value} onPick={(d) => due.set(d)} min={dayOff(-30)} />
+              <DatePicker name="due" label="截止日期（周末不行）" value={due.value} onPick={(d) => (isWeekend(d) ? toast("截止日期不能是周末", { tone: "warn" }) : due.set(d))} min={dayOff(-30)} />
               <DateRangePicker name="span" label="统计区间" value={span.value} onPick={(r) => span.set(r.length ? (r as [string, string]) : null)} clearable />
               <TimePicker name="at" label="每日提醒时间" value={at.value} onPick={(t) => at.set(t)} step={15} min="07:00" max="22:00" />
             </div>
@@ -149,7 +150,10 @@ export default function Page() {
                 <DatePicker name="day" label="日期" value={dayOff(1)} required />
                 <TimePicker name="time" label="时间" value="14:00" />
               </Grid>
-              <Combobox name="who" label="负责人" options={PEOPLE.slice(0, 200)} required placeholder="选择负责人" />
+              <Grid cols={2}>
+                <Combobox name="who" label="负责人" options={PEOPLE.slice(0, 200)} required placeholder="选择负责人" />
+                <Combobox name="priority" label="优先级" options={["高", "中", "低"]} value="中" />
+              </Grid>
               <Switch name="remind" label="提前一天提醒" checked />
             </Form>
             {lastForm.value && (
@@ -158,7 +162,7 @@ export default function Page() {
                 items={[
                   ["上次提交", `${lastForm.value.title ?? ""}`],
                   ["时间", `${lastForm.value.day ?? ""} ${lastForm.value.time ?? ""}`],
-                  ["负责人", label(String(lastForm.value.who ?? "–"))],
+                  ["负责人", `${label(String(lastForm.value.who ?? "–"))} · 优先级 ${lastForm.value.priority ?? "–"}`],
                   ["提醒", lastForm.value.remind === "on" ? "开" : "关"],
                 ]}
               />

@@ -26,6 +26,12 @@
 .aui-pk-show { flex: 1; min-width: 0; display: flex; align-items: center; }
 .aui-pk-text, .aui-pk-ph { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aui-pk-ph { color: var(--aui-fg3); }
+/* a date: day + weekday on one line; when the field is too narrow the weekday wraps onto a second line that is
+   clipped away (zh: 12月5日 周六 → 12月5日; en: Sat 5 Dec → 5 Dec — row-reverse keeps the weekday in front) */
+.aui-pk-dt { display: flex; flex-wrap: wrap; column-gap: .3em; height: 1.5em; line-height: 1.5em; overflow: hidden; }
+.aui-pk-dt-rev { flex-direction: row-reverse; justify-content: flex-end; }
+.aui-pk-dm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aui-pk-wd { flex: none; white-space: nowrap; }
 .aui-pk-clear { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; margin: 0 -4px; border-radius: 99px; color: var(--aui-fg3); cursor: pointer; }
 .aui-pk-clear[hidden] { display: none; }
 .aui-pk-clear:hover { color: var(--aui-fg2); }

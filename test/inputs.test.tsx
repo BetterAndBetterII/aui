@@ -145,7 +145,11 @@ describe("dates", () => {
     expect(h).toContain('data-ws="1"');
     expect(h).toContain('data-min="2026-12-01"');
     expect(h).toContain('data-presets="[&quot;today&quot;,&quot;tomorrow&quot;,&quot;nextMonday&quot;]"');
-    expect(h).toContain("Sat 5 Dec");
+    // the weekday is its own part: it gives way first in a narrow field
+    expect(h).toContain('<span class="aui-pk-text aui-pk-dt aui-pk-dt-rev"><span class="aui-pk-dm">5 Dec</span><span class="aui-pk-wd">Sat</span></span>');
+    setLang("zh");
+    expect(html(<DatePicker name="due" value="2026-12-05" />)).toContain('<span class="aui-pk-text aui-pk-dt"><span class="aui-pk-dm">12月5日</span><span class="aui-pk-wd">周六</span></span>');
+    setLang("en");
     expect(html(<DatePicker name="d" value="5 Dec" />)).toContain("Pick a date");
     expect(html(<DatePicker name="d" presets={false} />)).not.toContain("data-presets");
     expect(html(<DatePicker name="d" presets={["today", { label: "Launch", value: "2027-01-10" }]} />)).toContain("Launch");
