@@ -40,6 +40,10 @@ const zh: Record<string, string> = {
   Info: "信息",
 };
 const tables: Record<string, Record<string, string>> = { zh };
+/** Feature modules register their own built-in strings here (keeps this table short and merge-friendly). */
+export function addStrings(l: string, table: Record<string, string>) {
+  Object.assign((tables[l] ??= {}), table);
+}
 let current = "en";
 let zone: string | undefined;
 /** Page time zone (`export const tz = "Asia/Shanghai"`); undefined = server zone. */

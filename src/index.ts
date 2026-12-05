@@ -11,4 +11,9 @@ export * from "./charts";
 export * from "./layout";
 export * from "./deck";
 export * from "./calendar";
+// components batch 1: feedback (toast, Skeleton, Spinner, Loaded, CopyButton), inputs, DataTable
+export { toast, Skeleton, Spinner, Loaded, isFirstLoad, CopyButton } from "./feedback";
+export type { ToastOptions, ToastMsg, SkeletonVariant, Loadable } from "./feedback";
+export * from "./inputs";
+export * from "./table";
 export { t, lang, tz } from "./i18n";

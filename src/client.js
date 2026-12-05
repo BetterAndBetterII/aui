@@ -24,6 +24,8 @@
       return v;
     },
     after: [], // fn(initial) after every full / patch render (re-apply view state, init widgets)
+    before: [], // fn(msg) right before a full / patch render touches the DOM (msg.ops: the patch; undo browser-side reordering: client-table.js)
+    tid: Math.random().toString(36).slice(2, 10), // this browser tab: server toasts with to "me" come back only here
     beforeSend: [], // fn(el, payload) before an action is posted; return false to swallow it
     afterSend: [], // fn(el, payload, res) after the server answered (res.ok, res.seq)
   });
@@ -163,8 +165,18 @@
       window.scrollTo(0, +sy);
     }, 50);
   } catch (e) {}
+  function before(m) {
+    for (var i = 0; i < A.before.length; i++) {
+      try {
+        A.before[i](m);
+      } catch (e) {
+        console.error("aui before hook", e);
+      }
+    }
+  }
   function full(m) {
     if (m.b && myBuild && m.b !== myBuild) return newFramework();
+    before(m);
     var b = root.cloneNode(false);
     b.innerHTML = m.html;
     b.setAttribute("data-v", m.v);
@@ -185,6 +197,7 @@
   function patch(m) {
     if (m.css != null && styleEl) styleEl.textContent = m.css;
     if (m.base !== v) return resync();
+    before(m);
     for (var i = 0; i < m.ops.length; i++) {
       var op = m.ops[i], n = root;
       for (var j = 0; j < op.p.length && n; j++) n = n.childNodes[op.p[j]];
@@ -261,7 +274,7 @@
     var es,
       retry = 1000;
     (function connect() {
-      es = new EventSource(base + "/events?v=" + v + "&e=" + epoch);
+      es = new EventSource(base + "/events?v=" + v + "&e=" + epoch + "&tid=" + A.tid);
       es.onopen = function () {
         retry = 1000;
         setLive(true);
@@ -274,6 +287,10 @@
       });
       es.addEventListener("status", function (e) {
         status(JSON.parse(e.data));
+      });
+      // toast("…") from the page process (client-feedback.js draws it)
+      es.addEventListener("toast", function (e) {
+        if (A.showToast) A.showToast(JSON.parse(e.data));
       });
       es.onerror = function () {
         setLive(false);
@@ -487,12 +504,17 @@
   /** POST one action. Every action carries a client key (cid): the server answers a resend of the same key with the
    *  first result instead of running / logging it twice. Rejects on network failure (or `ms` timeout). */
   function post(payload, ms) {
+    payload.tid = payload.tid || A.tid;
     var ctl = window.AbortController && ms ? new AbortController() : null;
     var to = ctl ? setTimeout(function () { ctl.abort(); }, ms) : 0;
     return fetch(base + "/act", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), credentials: "same-origin", signal: ctl ? ctl.signal : undefined })
       .then(function (r) {
         clearTimeout(to);
-        return r.json().catch(function () {
+        return r.json().then(function (res) {
+          // toasts the callback raised for this browser (the same ones may also arrive over SSE: shown once)
+          if (res && res.toasts && A.showToast) for (var i = 0; i < res.toasts.length; i++) A.showToast(res.toasts[i]);
+          return res;
+        }, function () {
           return { ok: false, error: "HTTP " + r.status };
         });
       }, function (e) {

@@ -1,0 +1,46 @@
+/* Feedback: server toasts (toast()), Skeleton, CopyButton. See src/feedback.tsx, src/client-feedback.js. */
+
+/* ---------------------------------------------------------------- Skeleton */
+.aui-skel { background: var(--aui-fill-strong); animation: aui-skel 1.6s ease-in-out infinite; }
+@keyframes aui-skel { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .aui-skel { animation: none; } }
+
+/* ---------------------------------------------------------------- toast() — same look and place as the undo toast */
+.aui-stoast { position: fixed; bottom: calc(var(--aui-tabbar-h, 0px) + 12px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 54;
+  width: min(30rem, calc(100vw - 24px)); overflow: hidden; border-radius: 14px; background: var(--aui-overlay); color: var(--aui-fg); cursor: pointer;
+  box-shadow: 0 8px 28px rgb(0 0 0 / .18), 0 0 0 1px var(--aui-hair); animation: aui-stoast-in 220ms cubic-bezier(.2, .8, .2, 1); }
+.aui-stoast[hidden] { display: none; }
+.aui-stoast .row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 16px 8px 14px; }
+.aui-stoast .ic { display: inline-flex; flex: none; color: var(--aui-fg2); }
+.aui-stoast .ic[hidden] { display: none; }
+.aui-stoast[data-tone="good"] .ic { color: var(--aui-good-ink); }
+.aui-stoast[data-tone="warn"] .ic { color: var(--aui-warn-ink); }
+.aui-stoast[data-tone="bad"] .ic { color: var(--aui-bad-ink); }
+.aui-stoast[data-tone="info"] .ic, .aui-stoast[data-tone="accent"] .ic { color: var(--aui-accent-ink); }
+.aui-stoast[data-tone="warn"] { box-shadow: 0 8px 28px rgb(0 0 0 / .18), 0 0 0 1px var(--aui-hair), inset 3px 0 0 var(--aui-warn); }
+.aui-stoast[data-tone="bad"] { box-shadow: 0 8px 28px rgb(0 0 0 / .18), 0 0 0 1px var(--aui-hair), inset 3px 0 0 var(--aui-bad); }
+.aui-stoast .msg { flex: 1; min-width: 0; font-size: var(--text-body); line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+@keyframes aui-stoast-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .aui-stoast { animation: none; } }
+@media (max-width: 640px) { .aui-stoast { left: 12px; right: 12px; transform: none; width: auto; } }
+html:has(.aui-dock) .aui-stoast { bottom: calc(var(--aui-tabbar-h, 0px) + 80px + env(safe-area-inset-bottom)); }
+html.aui-deck-lock .aui-stoast { bottom: calc(env(safe-area-inset-bottom) + 8px); }
+/* the undo toast is showing: sit right above it (phones) / under it (desktop), never on top of 撤销 */
+html.aui-utoast-on .aui-stoast { bottom: calc(var(--aui-tabbar-h, 0px) + 12px + 68px + env(safe-area-inset-bottom)); }
+html.aui-utoast-on:has(.aui-dock) .aui-stoast { bottom: calc(var(--aui-tabbar-h, 0px) + 80px + 68px + env(safe-area-inset-bottom)); }
+html.aui-utoast-on.aui-deck-lock .aui-stoast { bottom: calc(env(safe-area-inset-bottom) + 8px + 64px); }
+@media (min-width: 1024px) {
+  .aui-stoast, html.aui-deck-lock .aui-stoast, html:has(.aui-dock) .aui-stoast { top: calc(52px + 12px); bottom: auto; left: auto; right: 24px; transform: none; width: min(26rem, calc(100vw - 48px)); }
+  html.aui-utoast-on .aui-stoast, html.aui-utoast-on:has(.aui-dock) .aui-stoast, html.aui-utoast-on.aui-deck-lock .aui-stoast { top: calc(52px + 12px + 72px); bottom: auto; }
+}
+
+/* ---------------------------------------------------------------- CopyButton */
+.aui-copy { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; cursor: pointer; vertical-align: middle;
+  border-radius: 8px; color: var(--aui-fg3); transition: color 150ms, background-color 150ms; -webkit-tap-highlight-color: transparent; }
+.aui-copy:hover { background: var(--aui-fill); color: var(--aui-fg2); }
+.aui-copy-i::after { content: ""; position: absolute; inset: -6px; } /* 44 px touch target around the 32 px icon */
+.aui-copy-b { background: color-mix(in oklab, var(--aui-fill-strong) 75%, transparent); color: var(--aui-fg); font-weight: var(--aui-w-med); border-radius: var(--aui-radius-ctl); }
+.aui-copy-b:hover { background: var(--aui-fill-strong); color: var(--aui-fg); }
+.aui-copy-ic, .aui-copy-ok { display: inline-flex; }
+.aui-copy-ok, .aui-copy[data-copied] .aui-copy-ic { display: none; }
+.aui-copy[data-copied] .aui-copy-ok { display: inline-flex; color: var(--aui-good-ink); }

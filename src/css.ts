@@ -10,7 +10,10 @@ import chartsCss from "./charts.css" with { type: "text" };
 import mapCss from "./map.css" with { type: "text" };
 import deckCss from "./deck.css" with { type: "text" };
 import calendarCss from "./calendar.css" with { type: "text" };
-const themeCss = [themeBase, layoutCss, chartsCss, mapCss, deckCss, calendarCss].join("\n");
+import feedbackCss from "./feedback.css" with { type: "text" };
+import inputsCss from "./inputs.css" with { type: "text" };
+import tableCss from "./table.css" with { type: "text" };
+const themeCss = [themeBase, layoutCss, chartsCss, mapCss, deckCss, calendarCss, feedbackCss, inputsCss, tableCss].join("\n");
 import { existsSync, readFileSync } from "node:fs";
 import { paths } from "./home";
 

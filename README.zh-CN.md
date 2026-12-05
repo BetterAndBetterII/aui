@@ -46,10 +46,12 @@ aui wait --page release --name ship  # Agent 阻塞等待，人选完后输出 {
 
 - **组件**（全部服务端渲染；手机优先，深浅色；`export const lang = "zh"` 后内置文案为中文）：
   布局（`Headline`、`Section`、`Card`、`Grid`、`Split`、`Disclosure`、`Sheet` 抽屉）、数字（`Metric`、`Progress`、`Countdown`、`KV`）、
-  数据（`Table`、`LineChart`、`BarChart`、`SegmentBar`、`Heatmap`、`Kanban`、`Timeline`、`Log`、`Markdown`）、
+  数据（`DataTable`：排序 / 筛选 / 搜索 / 分页或加载更多 / 勾选行批量操作 / 展开行，手机上自动变卡片列表；`Table`、`LineChart`、`BarChart`、`SegmentBar`、`Heatmap`、`Kanban`、`Timeline`、`Log`、`Markdown`）、
   日历（`MonthView` 月历：账单 / 截止日期按天看、点日期看当天明细，`AgendaView` 按天分组列表，`WeekView` 可拖到时段）、地图（`MapView`，OpenStreetMap 瓦片经服务端代理缓存）、
   图（`Graph` 带两个版本间的变化动画、`ClassDiagram` 类图、`Sequence` 时序图）、可平移缩放的画布、
-  输入（`Button`、`Choice`、`Select`、`Slider`、`Input`、`Textarea`、`Checkbox`、`Form`、`Decision`、`Steps`、`Draggable`/`DropZone`），以及任意 lucide `Icon`。
+  输入（`Button`、`Choice`、`Select`、`Switch` 开关、`Combobox` 可搜索选择（上千条也行）/ `TagInput` 标签、`DatePicker` / `DateRangePicker` / `TimePicker`、`SearchBar` 浏览器端即时搜索、`Slider`、`Input`、`Textarea`、`Checkbox`、`Form`、`Decision`、`Steps`、`Draggable`/`DropZone`）、
+  反馈（服务端回调里 `toast()` 推给点按的浏览器或所有浏览器、`Skeleton` 骨架、`Spinner`、数据源首次加载一行写法 `<Loaded source>`、`CopyButton` 以及 `Code` / `KV` 的 `copy`），以及任意 lucide `Icon`。
+  选择器手机弹底部面板、桌面是浮层；选的过程在浏览器里，选定后发给服务端回调（进动作日志）或进 `Form`。演示：[`examples/components-batch1-demo.tsx`](examples/components-batch1-demo.tsx)。
 - **样式覆写四层**：主题变量（`export const theme` 或 `~/.aui/theme.css`）、任意组件的 `class`（tailwind-merge 合并，后写的赢）、内部部件 `classes`、`data-aui` / `data-part` 选择器 + 页面 `export const css`。
 - **其他机器的数据**：`POST /api/ingest/<kind>` 推送，页面用 `ingest(kind)` 读；格式和 hub 采集脚本见 [`docs/INGEST.md`](docs/INGEST.md)、[`hub/`](hub)。
 - **Agent 回路**：`aui wait --where project=… --where agent=…`、`--name '前缀*'`；记录里带所选选项的文字（`valueLabel`）。
