@@ -72,13 +72,13 @@ curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/instal
 curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/install.sh | sh -s -- --skill
 ```
 
-参数：`--version v0.2.0`（指定版本）、`--dir 目录`（代替 `~/.local/bin`）、`--skill`、`--skill-dir 目录`（可写多次）。
+参数：`--version v0.3.0`（指定版本）、`--dir 目录`（代替 `~/.local/bin`）、`--skill`、`--skill-dir 目录`（可写多次）。
 安装目录要在 `PATH` 里。
 
 **手动下载**：从[最新版本](https://github.com/BetterAndBetterII/aui/releases/latest)下载 `aui-<系统>-<架构>`，用 `SHA256SUMS` 校验，加可执行权限：
 
 ```sh
-v=v0.2.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
+v=v0.3.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/aui-$t
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/SHA256SUMS
 grep " aui-$t\$" SHA256SUMS | sha256sum -c -      # macOS 用 shasum -a 256 -c
