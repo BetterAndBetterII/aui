@@ -11,6 +11,7 @@ import { t as tr, lang, tz } from "./i18n";
 import { marked } from "marked";
 import { extendTailwindMerge } from "tailwind-merge";
 import iconNodes from "lucide-static/icon-nodes.json" with { type: "json" };
+import { CopyButton } from "./feedback";
 
 void Fragment;
 
@@ -337,8 +338,15 @@ export function Empty({ title, children, icon = "inbox", action }: { title?: any
   );
 }
 
-export function Code({ children, class: c }: { children?: any; class?: string }) {
-  return <code class={cx("rounded-md bg-fill px-1.5 py-0.5 font-mono text-[0.86em]", c)}>{children}</code>;
+export function Code({ children, class: c, copy }: { children?: any; class?: string; /** a small copy button after it (true = copy the code's text, or the string to copy) */ copy?: boolean | string }) {
+  const code = <code class={cx("rounded-md bg-fill px-1.5 py-0.5 font-mono text-[0.86em]", copy && "min-w-0 break-all", c)}>{children}</code>;
+  if (!copy) return code;
+  return (
+    <span data-aui="code" class="inline-flex max-w-full items-center gap-0.5 align-middle">
+      {code}
+      <CopyButton text={typeof copy === "string" ? copy : undefined} class="-my-1.5" />
+    </span>
+  );
 }
 
 marked.setOptions({ gfm: true, breaks: false });
@@ -347,15 +355,23 @@ export function Markdown({ children, text, class: c }: { children?: string | str
   return raw(marked.parse(String(src), { async: false }) as string, "div", { class: cx("aui-md", c), "data-aui": "markdown" });
 }
 
-/** Key/value rows. */
-export function KV({ items, class: c }: { items: [any, any][] | Record<string, any>; class?: string }) {
+/** Key/value rows. `copy`: a copy button after every value (true) or after the values of these keys. */
+export function KV({ items, class: c, copy }: { items: [any, any][] | Record<string, any>; class?: string; copy?: boolean | string[] }) {
   const rows = Array.isArray(items) ? items : Object.entries(items);
+  const copyable = (k: any) => copy === true || (Array.isArray(copy) && copy.includes(String(k)));
   return (
     <dl data-aui="kv" class={cx("flex flex-col", c)}>
       {rows.map(([k, v]) => (
         <div class="flex min-h-10 items-center justify-between gap-4 border-b border-hair py-1.5 last:border-0">
           <dt class="shrink-0 whitespace-nowrap text-fg2">{k}</dt>
-          <dd class="min-w-0 text-right tabular-nums break-words">{v}</dd>
+          {copyable(k) ? (
+            <dd class="-mr-1.5 flex min-w-0 items-center justify-end gap-0.5 text-right tabular-nums">
+              <span class="min-w-0 break-words">{v}</span>
+              <CopyButton text={typeof v === "string" || typeof v === "number" ? String(v) : undefined} class="shrink-0" />
+            </dd>
+          ) : (
+            <dd class="min-w-0 text-right tabular-nums break-words">{v}</dd>
+          )}
         </div>
       ))}
     </dl>

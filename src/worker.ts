@@ -10,6 +10,7 @@ import { normalize, html as toHtml, innerHtml, diff, ROOT_CLASS, ROOT_CLASS_WIDE
 import { Css } from "./css";
 import { h } from "./jsx";
 import { paths } from "./home";
+import { actionScope, setToastSink, type ToastMsg } from "./feedback";
 
 const kebab = (k: string) => k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 /** `export const theme = { accent: "#7c3aed", radius: 8, dark: { accent: "#a78bfa" } }` → CSS variables. */
@@ -58,12 +59,13 @@ export type ToMain =
   | { t: "render"; v: number; html: string; ops: { p: number[]; t: string; h: string }[] | null; css: string | null; title: string; error: string | null; updatedAt: number; tasks: any[] }
   | { t: "tasks"; tasks: any[]; updatedAt: number }
   | { t: "settled" }
-  | { t: "actres"; id: number; ok: boolean; error?: string; meta?: { kind: string; name: string; label: string; undoMs?: number } }
+  | { t: "actres"; id: number; ok: boolean; error?: string; meta?: { kind: string; name: string; label: string; undoMs?: number }; /** toast(…) calls of the callback meant for the tapping browser */ toasts?: ToastMsg[] }
+  | { t: "toast"; toast: ToastMsg; /** only the browser tab with this id; absent = every viewer */ tid?: string }
   | { t: "data"; id: number; data: any }
   | { t: "fatal"; error: string };
 
 export type ToWorker =
-  | { t: "act"; id: number; seq: number; v: number; h: string; value?: any; values?: Record<string, any>; /** undo of action #seq */ undoes?: number; /** action name the client meant (resends after re-renders: found by name if the path moved) */ expect?: string }
+  | { t: "act"; id: number; seq: number; v: number; h: string; value?: any; values?: Record<string, any>; /** undo of action #seq */ undoes?: number; /** action name the client meant (resends after re-renders: found by name if the path moved) */ expect?: string; /** browser tab that sent it (toasts go back there) */ tid?: string }
   | { t: "set"; id: number; key: string; value: any; merge?: boolean }
   | { t: "get"; id: number }
   | { t: "del"; id: number; key: string }
@@ -113,6 +115,7 @@ export async function runWorker(file: string, name: string) {
   let lastRender = 0;
 
   const tasksSnapshot = () => hub.tasks.map((t) => ({ ...t }));
+  setToastSink((toast, tid) => send({ t: "toast", toast, ...(tid ? { tid } : {}) }));
 
   function render() {
     renderTimer = null;
@@ -187,13 +190,17 @@ export async function runWorker(file: string, name: string) {
       }
       if (!hd) return send({ t: "actres", id: m.id, ok: false, error: "This control is stale; the page has changed. Try again." });
       const meta = { kind: hd.kind, name: hd.name, label: hd.label, ...(hd.undoMs ? { undoMs: hd.undoMs } : {}) };
+      // toast() inside the callback (also after an await) knows which browser tapped
+      const scope = { tid: typeof m.tid === "string" ? m.tid : undefined, toasts: [] as ToastMsg[] };
+      const toasts = () => (scope.toasts.length ? { toasts: scope.toasts } : {});
       try {
-        await Promise.race([Promise.resolve(hd.fn({ value: m.value, values: m.values, seq: m.seq, ...(m.undoes != null ? { undoes: m.undoes } : {}) })), Bun.sleep(120_000).then(() => Promise.reject(new Error("callback timed out after 120s")))]);
-        send({ t: "actres", id: m.id, ok: true, meta });
+        const fn = hd.fn;
+        await actionScope.run(scope, () => Promise.race([Promise.resolve().then(() => fn({ value: m.value, values: m.values, seq: m.seq, ...(m.undoes != null ? { undoes: m.undoes } : {}) })), Bun.sleep(120_000).then(() => Promise.reject(new Error("callback timed out after 120s")))]));
+        send({ t: "actres", id: m.id, ok: true, meta, ...toasts() });
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         console.error(`[aui] callback ${hd.name} failed: ${msg}`);
-        send({ t: "actres", id: m.id, ok: false, error: msg, meta });
+        send({ t: "actres", id: m.id, ok: false, error: msg, meta, ...toasts() });
       }
       // a person is waiting for this one: render now instead of waiting out the 150 ms throttle
       if (renderTimer) clearTimeout(renderTimer);

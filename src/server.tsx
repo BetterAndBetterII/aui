@@ -13,8 +13,11 @@ import clientCharts from "./client-charts.js" with { type: "text" };
 import clientMap from "./client-map.js" with { type: "text" };
 import clientDeck from "./client-deck.js" with { type: "text" };
 import clientCalendar from "./client-calendar.js" with { type: "text" };
+import clientFeedback from "./client-feedback.js" with { type: "text" };
+import clientInputs from "./client-inputs.js" with { type: "text" };
+import clientTable from "./client-table.js" with { type: "text" };
 // one <script>: the core first (it defines window.__aui), then the feature modules, then the first render pass
-const clientJs = [clientCore, clientLayout, clientCharts, clientMap, clientDeck, clientCalendar, "window.__auiReady && window.__auiReady();"].join("\n");
+const clientJs = [clientCore, clientLayout, clientCharts, clientMap, clientDeck, clientCalendar, clientFeedback, clientInputs, clientTable, "window.__auiReady && window.__auiReady();"].join("\n");
 /** identifies this build's browser code: a page open in a browser compares it on every full update and reloads itself
  *  (when idle) after the framework was updated — the old page's JS can't apply a new framework's markup */
 const CLIENT_BUILD = Bun.hash(clientJs + (process.env.AUI_CLIENT_BUILD_SALT ?? "")).toString(36); // salt: tests simulate a framework update
@@ -62,7 +65,7 @@ function redact(values: Record<string, any> | undefined, secret: string[] = []) 
   return out;
 }
 
-type Client = { ctrl: ReadableStreamDefaultController<Uint8Array>; closed: boolean; z?: Gzip };
+type Client = { ctrl: ReadableStreamDefaultController<Uint8Array>; closed: boolean; z?: Gzip; /** browser tab id (client.js A.tid) */ tid?: string };
 const enc = new TextEncoder();
 
 /** Write one SSE chunk to a viewer. Gzip viewers share one deflate stream per connection, flushed after every event,
@@ -267,6 +270,19 @@ export class PageHost {
         this.error = m.error;
         this.broadcastStatus();
         break;
+      case "toast": {
+        // toast("…") from the page: one browser tab (the one whose tap ran the callback) or every viewer
+        const chunk = enc.encode(`event: toast\ndata: ${JSON.stringify(m.toast)}\n\n`);
+        for (const c of this.clients) {
+          if (m.tid && c.tid !== m.tid) continue;
+          try {
+            push(c, chunk);
+          } catch {
+            this.clients.delete(c);
+          }
+        }
+        break;
+      }
       case "actres":
       case "data": {
         const r = this.pending.get(m.id);
@@ -611,11 +627,11 @@ export class Server {
     return Response.json(await p);
   }
 
-  private async actOnce(page: PageHost, body: any, cid?: string): Promise<{ ok: boolean; error?: string; seq?: number; late?: boolean }> {
+  private async actOnce(page: PageHost, body: any, cid?: string): Promise<{ ok: boolean; error?: string; seq?: number; late?: boolean; toasts?: any[] }> {
     const seq = ++this.seq;
     const t0 = Date.now();
     const undoes = body.undoes != null && Number.isFinite(Number(body.undoes)) ? Number(body.undoes) : undefined;
-    const r = await page.request({ t: "act", seq, v: Number(body.v), h: String(body.h), value: body.value, values: body.values, undoes, expect: typeof body.expect === "string" ? body.expect : undefined });
+    const r = await page.request({ t: "act", seq, v: Number(body.v), h: String(body.h), value: body.value, values: body.values, undoes, expect: typeof body.expect === "string" ? body.expect : undefined, tid: typeof body.tid === "string" ? body.tid.slice(0, 40) : undefined });
     const secret: string[] = Array.isArray(body.secret) ? body.secret : [];
     const rec: ActionRecord = {
       seq,
@@ -642,7 +658,7 @@ export class Server {
       late = !target || target.seq !== undoes || !target.settle || t0 > target.settle;
     }
     if (r.meta) this.record(rec); // stale controls ran nothing: not logged
-    return { ok: !!r.ok, error: r.error, seq: r.meta ? seq : undefined, ...(late != null ? { late } : {}) };
+    return { ok: !!r.ok, error: r.error, seq: r.meta ? seq : undefined, ...(late != null ? { late } : {}), ...(Array.isArray(r.toasts) && r.toasts.length ? { toasts: r.toasts } : {}) };
   }
 
   /** OpenStreetMap tiles, cached on disk (tile usage policy: identify the client, cache, keep volume low). */
@@ -782,7 +798,7 @@ export class Server {
     };
     const stream = new ReadableStream<Uint8Array>({
       start: (ctrl) => {
-        client = { ctrl, closed: false };
+        client = { ctrl, closed: false, tid: q.get("tid")?.slice(0, 40) || undefined };
         if (gz) {
           client.z = createGzip({ level: 6 });
           client.z.on("data", (b: Buffer) => {
