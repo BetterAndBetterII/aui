@@ -1,4 +1,4 @@
-import { test, expect, describe, beforeEach } from "bun:test";
+import { test, expect, describe, beforeEach, afterAll } from "bun:test";
 import { normalize, innerHtml } from "../src/render";
 import { setLang } from "../src/i18n";
 import { layoutBoard, lintBoard, lintBoardLayout, boardReport, textW, wrapText, segHitsBox, boxesOverlap, inflate, CAP_H, type BoardSpec, type BoardLayout, type Pt } from "../src/board-layout";
@@ -12,6 +12,8 @@ new Function("window", clientBoard)(win);
 const M = win.__auiBoardMath;
 const html = (n: any) => innerHtml(normalize(n).root);
 beforeEach(() => setLang("zh"));
+// the language is module state: leave it at the default for the test files that run after this one
+afterAll(() => setLang("en"));
 
 /** every drawn segment of every line */
 const segs = (L: BoardLayout) => L.edges.flatMap((e) => e.pts.slice(1).map((q, i) => [e.pts[i]!, q, e] as const));
