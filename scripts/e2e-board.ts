@@ -134,9 +134,19 @@ try {
     await shot(`1440${sfx}-outline.png`);
     await tap(`[data-bd-mode="board"]`);
     // jump list
-    await ev(`(() => { const s = document.querySelector('[data-bd-jump]'); s.value = 'sot'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await tap(`[data-bd-jump]`);
+    if (!dark) {
+      ok(await ev(`document.querySelector('.bd-jm').hasAttribute('data-open') && document.querySelector('[data-bd-jump]').getAttribute('aria-expanded') === "true"`), "the jump trigger opens the menu");
+      ok(await ev(`(() => { const r = [...document.querySelectorAll('.bd-jm [data-bd-jump-go]')].map((b) => b.getAttribute('data-bd-jump-go')); return r.indexOf('overview') < r.indexOf('order-flow') && r.filter((x) => x === 'overview').length === 1; })()`), "the jump menu lists each view once, its sub-boards under it");
+      ok(await ev(`document.querySelector('.bd-jm [aria-checked="true"]').getAttribute('data-bd-jump-go') === document.querySelector('.bd-deck').getAttribute('data-cur')`), "the current board is ticked");
+    }
+    await shot(`1440${sfx}-jump.png`);
+    await tap(`.bd-jm [data-bd-jump-go="sot"]`);
     await Bun.sleep(650);
-    if (!dark) ok((await cur()) === "sot", "the jump list opens any sub-board");
+    if (!dark) {
+      ok((await cur()) === "sot", "the jump list opens any sub-board");
+      ok(await ev(`!document.querySelector('.bd-jm').hasAttribute('data-open') && document.querySelector('.bd-jump-t[data-on]').getAttribute('data-for') === "sot"`), "the menu closes and the trigger shows the new board");
+    }
     await shot(`1440${sfx}-sot.png`);
     if (!dark) {
       await tap(`.bd-crumbs[data-on] [data-bd-up]`);

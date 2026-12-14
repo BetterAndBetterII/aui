@@ -106,8 +106,12 @@
     q("[data-bd-view]", deck).forEach(function (b) {
       A.own(b, "aria-selected", b.getAttribute("data-bd-view") === root ? "true" : "false");
     });
-    var sel = deck.querySelector("[data-bd-jump]");
-    if (sel && sel.value !== id) sel.value = id;
+    q(".bd-jump-t", deck).forEach(function (t) {
+      A.own(t, "data-on", t.getAttribute("data-for") === id ? "" : null);
+    });
+    q("[data-bd-jump-go]", deck).forEach(function (b) {
+      A.own(b, "aria-checked", b.getAttribute("data-bd-jump-go") === id ? "true" : "false");
+    });
     var pz = el.querySelector(".aui-pz"), zb = deck.querySelector(".bd-zoombar");
     if (zb) A.own(zb, "data-zoom-for", pz && pz.id ? pz.id : null);
     return true;
@@ -200,9 +204,36 @@
     return b ? b.getAttribute("data-bd-layer") : null;
   }
   function closeTools(deck) {
+    closeJump(deck);
     var t = deck.querySelector(".bd-tools"), b = deck.querySelector("[data-bd-tools]");
     if (t && t.hasAttribute("data-open")) A.own(t, "data-open", null);
     if (b) A.own(b, "aria-expanded", "false");
+  }
+  /** the jump menu: open it (focus = put the keyboard on the current row), close it (focus = back to the trigger) */
+  function openJump(deck, focus) {
+    var m = deck.querySelector(".bd-jm"), b = deck.querySelector("[data-bd-jump]");
+    if (!m) return;
+    A.own(m, "data-align", null);
+    A.own(m, "data-open", "");
+    if (b) A.own(b, "aria-expanded", "true");
+    // a trigger near the right edge (e.g. on a content pane): hang the menu from its right edge instead
+    var r = m.getBoundingClientRect();
+    if (r.right > (window.innerWidth || document.documentElement.clientWidth) - 8 && getComputedStyle(m).position === "absolute") A.own(m, "data-align", "end");
+    var cur = m.querySelector('[aria-checked="true"]') || m.querySelector("[data-bd-jump-go]");
+    if (cur) {
+      if (cur.scrollIntoView) cur.scrollIntoView({ block: "nearest" });
+      if (focus) cur.focus();
+    }
+  }
+  function closeJump(deck, focus) {
+    var m = deck && deck.querySelector(".bd-jm[data-open]"), b = deck && deck.querySelector("[data-bd-jump]");
+    if (!m) return false;
+    A.own(m, "data-open", null);
+    if (b) {
+      A.own(b, "aria-expanded", "false");
+      if (focus) b.focus();
+    }
+    return true;
   }
 
   function initDeck(deck) {
@@ -312,6 +343,10 @@
       return d.getClientRects().length > 0;
     });
     for (var i = 0; i < decks.length; i++) {
+      if (closeJump(decks[i], true)) {
+        e.preventDefault();
+        return;
+      }
       var t2 = decks[i].querySelector(".bd-tools[data-open]");
       if (t2) {
         closeTools(decks[i]);
@@ -329,11 +364,35 @@
     }
   });
 
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, l = t && t.closest && t.closest(".bd-jump-l");
+    if (!l) return;
+    var deck = l.closest(".bd-deck");
+    if (t.matches("[data-bd-jump]") && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      return openJump(deck, true);
+    }
+    if (!t.matches("[data-bd-jump-go]")) return;
+    if (e.key === "Tab") return closeJump(deck, false);
+    var items = q("[data-bd-jump-go]", l), i = items.indexOf(t), j = -1;
+    if (e.key === "ArrowDown") j = (i + 1) % items.length;
+    else if (e.key === "ArrowUp") j = (i - 1 + items.length) % items.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = items.length - 1;
+    if (j < 0) return;
+    e.preventDefault();
+    items[j].focus();
+  });
+
   // ---------------------------------------------------------------- buttons
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
     var deck = t.closest(".bd-deck"), root = t.closest(".bd-root");
+    // a click outside a jump menu closes it
+    q(".bd-jm[data-open]").forEach(function (m) {
+      if (!m.closest(".bd-jump-l").contains(t)) closeJump(m.closest(".bd-deck"), false);
+    });
     if (!root) {
       // a click outside closes an open tools panel
       q(".bd-tools[data-open]").forEach(function (x) {
@@ -345,6 +404,20 @@
     if (b) return setLayer(root, b.getAttribute("data-bd-layer"), true);
     if (!deck) return;
     if (!t.closest(".bd-tools") && !t.closest("[data-bd-tools]")) closeTools(deck);
+    b = t.closest("[data-bd-jump]");
+    if (b) {
+      if (deck.querySelector(".bd-jm[data-open]")) closeJump(deck, false);
+      else openJump(deck, e.detail === 0);
+      return;
+    }
+    b = t.closest("[data-bd-jump-go]");
+    if (b) {
+      var to = b.getAttribute("data-bd-jump-go");
+      closeJump(deck, false);
+      if (to !== deck.__cur) go(deck, to, { push: true });
+      else closeTools(deck);
+      return;
+    }
     b = t.closest("[data-bd-view]");
     if (b) {
       var v = b.getAttribute("data-bd-view");
@@ -384,12 +457,6 @@
       download(deck);
       return;
     }
-  });
-  document.addEventListener("change", function (e) {
-    var s = e.target && e.target.closest && e.target.closest("[data-bd-jump]");
-    if (!s) return;
-    var deck = s.closest(".bd-deck");
-    if (deck && s.value) go(deck, s.value, { push: true });
   });
 
   function toggleFull(deck) {

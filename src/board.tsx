@@ -636,34 +636,53 @@ export function BoardDeck({ id = "board", views, panes = [], details = [], layer
       {text && <span class="bd-tool-t">{text}</span>}
     </button>
   );
+  // jump list: one group per view (the view itself is the group's first row), its sub-boards under it in tree order
+  // (a child right after its parent, indented). The current pane is ticked; the trigger shows its title.
+  const kids = new Map<string, string[]>();
+  for (const p of panes) {
+    const par = parent.get(p.id);
+    if (par && byId.has(par) && par !== p.id) kids.set(par, [...(kids.get(par) ?? []), p.id]);
+  }
+  const listed = new Set<string>();
+  const jumpItem = (pid: string, depth: number) => {
+    const p = byId.get(pid)!;
+    const head = viewIds.has(pid);
+    return (
+      <button type="button" role="menuitemradio" class={cx("bd-jm-i", head && "bd-jm-h")} data-bd-jump-go={pid} aria-checked={pid === first ? "true" : "false"} data-aui-own="aria-checked" style={depth > 1 ? `--bd-jm-d:${depth - 1}` : undefined}>
+        {head ? <Icon name="layout-dashboard" size={15} class="bd-jm-k" /> : <Icon name="corner-down-right" size={14} class="bd-jm-k" />}
+        <span class="bd-jm-t">{p.title}</span>
+        <Icon name="check" size={16} class="bd-jm-c" />
+      </button>
+    );
+  };
+  const jumpTree = (pid: string, depth: number): any[] => {
+    if (listed.has(pid)) return [];
+    listed.add(pid);
+    return [jumpItem(pid, depth), ...(kids.get(pid) ?? []).flatMap((k) => jumpTree(k, depth + 1))];
+  };
+  const jumpGroups = views.map((v) => <div class="bd-jm-g" role="group" aria-label={v.label ?? v.title}>{jumpTree(v.id, 0)}</div>);
+  const others = panes.filter((p) => !listed.has(p.id)).flatMap((p) => jumpTree(p.id, 1));
   const jump = (
-    <label class="bd-jump-l">
-      <span class="sr-only">{L("Jump to", "跳转到")}</span>
-      <select class="bd-jump" data-bd-jump="" aria-label={L("Jump to a board", "跳转到子板")}>
-        {views.map((v) => (
-          <optgroup label={v.label ?? v.title}>
-            <option value={v.id} selected={v.id === first}>
-              {v.title}
-            </option>
-            {all
-              .filter((p) => !viewIds.has(p.id) && rootOf(p.id) === v.id)
-              .map((p) => (
-                <option value={p.id}>{`${"　".repeat(Math.max(0, chain(p.id).length - 2))}› ${p.title}`}</option>
-              ))}
-          </optgroup>
+    <div class="bd-jump-l">
+      <button type="button" class="bd-jump" data-bd-jump="" aria-haspopup="menu" aria-expanded="false" data-aui-own="aria-expanded" aria-label={L("Jump to a board", "跳转到子板")} title={L("Jump to a board", "跳转到子板")}>
+        <Icon name="list-tree" size={15} class="bd-jump-k" />
+        {all.map((p) => (
+          <span class="bd-jump-t" data-for={p.id} data-on={p.id === first ? "" : undefined} data-aui-own="data-on">
+            {p.title}
+          </span>
         ))}
-        {panes.filter((p) => !viewIds.has(rootOf(p.id))).length > 0 && (
-          <optgroup label={L("Other", "其他")}>
-            {panes
-              .filter((p) => !viewIds.has(rootOf(p.id)))
-              .map((p) => (
-                <option value={p.id}>{p.title}</option>
-              ))}
-          </optgroup>
+        <Icon name="chevron-down" size={15} class="bd-jump-i" />
+      </button>
+      <div class="bd-jm" role="menu" aria-label={L("Jump to a board", "跳转到子板")} data-aui-own="data-open data-align">
+        {jumpGroups}
+        {others.length > 0 && (
+          <div class="bd-jm-g" role="group" aria-label={L("Other", "其他")}>
+            <div class="bd-jm-l">{L("Other", "其他")}</div>
+            {others}
+          </div>
         )}
-      </select>
-      <Icon name="chevrons-up-down" size={14} class="bd-jump-i" />
-    </label>
+      </div>
+    </div>
   );
   const issues = [...deckIssues, ...[...layouts.entries()].flatMap(([pid, Lx]) => Lx.issues.map((i) => ({ ...i, msg: `${pid}: ${i.msg}` })))];
   return [

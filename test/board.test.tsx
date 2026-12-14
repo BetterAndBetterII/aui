@@ -337,7 +337,18 @@ describe("<BoardDeck> renders on the server", () => {
   });
   test("jump list, layer chips, tools, detail drawers as <Push param=detail>", () => {
     const h = deck();
-    expect(h).toMatch(/<optgroup label="全景"><option value="a" selected="">全景<\/option><option value="sub">› 子板<\/option><option value="sheet">　› 说明页<\/option><\/optgroup>/);
+    // jump menu: a trigger showing the current pane + one group per view (view row first, sub-boards under it in tree order)
+    expect(h).toContain('class="bd-jump" data-bd-jump="" aria-haspopup="menu" aria-expanded="false"');
+    expect(h).toMatch(/class="bd-jump-t" data-for="a" data-on=""[^>]*>全景</);
+    expect(h).toMatch(/class="bd-jump-t" data-for="sub" data-aui-own/);
+    const menu = h.slice(h.indexOf('class="bd-jm"'), h.indexOf('class="bd-layers"'));
+    const order = [...menu.matchAll(/data-bd-jump-go="([^"]+)"/g)].map((m) => m[1]);
+    expect(order).toEqual(["a", "sub", "sheet", "b"]);
+    expect(menu).toContain('class="bd-jm-i bd-jm-h" data-bd-jump-go="a" aria-checked="true"');
+    expect(menu).toContain('data-bd-jump-go="sub" aria-checked="false" data-aui-own="aria-checked">');
+    expect(menu).toContain('data-bd-jump-go="sheet" aria-checked="false" data-aui-own="aria-checked" style="--bd-jm-d:1"');
+    expect(menu).not.toContain("›");
+    expect(menu).not.toContain("<optgroup");
     expect(h).toContain('data-bd-layer="target"');
     for (const t of ["data-bd-full", "data-bd-print", "data-bd-svg", "data-bd-tools", 'data-bd-mode="outline"', 'data-zoom="fit"']) expect(h).toContain(t);
     expect(h).toContain('data-push-param="detail" data-push-id="dy"');
