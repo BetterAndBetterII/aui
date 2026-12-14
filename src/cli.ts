@@ -8,22 +8,25 @@ import tplBlank from "../templates/blank.tsx" with { type: "text" };
 import tplDashboard from "../templates/dashboard.tsx" with { type: "text" };
 import tplDecisions from "../templates/decisions.tsx" with { type: "text" };
 import tplMonitor from "../templates/monitor.tsx" with { type: "text" };
+import tplBrief from "../templates/brief.tsx" with { type: "text" };
 
-const TEMPLATES = { blank: tplBlank, dashboard: tplDashboard, decisions: tplDecisions, monitor: tplMonitor } as unknown as Record<string, string>;
+const TEMPLATES = { blank: tplBlank, dashboard: tplDashboard, decisions: tplDecisions, monitor: tplMonitor, brief: tplBrief } as unknown as Record<string, string>;
 
 const HELP = `aui ${VERSION} — pages written by Agents in TSX, run on the server, used by humans.
 
 Usage: aui <command> [args]
 
 Pages
-  new <name> [--template blank|dashboard|decisions|monitor] [--dir DIR] [--force]
-                         create DIR/<name>.tsx (+ tsconfig.json for editor types)
+  new <name> [--template blank|dashboard|decisions|monitor|brief] [--dir DIR] [--force]
+                         create DIR/<name>.tsx (+ tsconfig.json for editor types);
+                         brief = architecture boards with drill-down (BoardDeck)
   dev <file|dir> [--port N] [--host H]
                          serve with hot reload and logs in the terminal
   serve <dir|file...> [--port ${DEFAULT_PORT}] [--host H,...] [--token | --token-file F] [--no-watch]
                          host every *.tsx page; listens on 127.0.0.1 + tailnet by default
-  check <file...> [--no-types] [--no-shot] [--out DIR] [--width 390,1440] [--settle MS]
-                         type-check, render once, headless-screenshot (light + dark)
+  check <file...> [--no-types] [--no-shot] [--out DIR] [--width 390,1440] [--settle MS] [--strict]
+                         type-check, render once, lint boards, headless-screenshot (light + dark);
+                         --strict also fails on board warnings
   screenshot <page|url|file.tsx> [-o out.png] [--width 390] [--height 844] [--dark] [--no-full]
   types [--dir DIR]      write tsconfig.json + type definitions for editors
 
@@ -58,7 +61,7 @@ function whereOf(argv: string[]): [string, string][] {
 function parseArgs(argv: string[], bools: string[] = []): { pos: string[]; flags: Flags } {
   const pos: string[] = [];
   const flags: Flags = {};
-  const BOOL = new Set(["json", "force", "no-watch", "no-types", "no-shot", "dark", "no-full", "server", "string", "merge", "quiet", "verbose", "token", "help", "all", "light", "now", ...bools]);
+  const BOOL = new Set(["json", "force", "no-watch", "no-types", "no-shot", "dark", "no-full", "server", "string", "merge", "quiet", "verbose", "token", "help", "all", "light", "now", "strict", ...bools]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "--") {
@@ -152,7 +155,7 @@ async function tailnetName(): Promise<string | null> {
 
 async function cmdNew(pos: string[], flags: Flags) {
   const name = pos[0];
-  if (!name || !/^[\w.-]+$/.test(name)) die("usage: aui new <name> [--template blank|dashboard|decisions|monitor] [--dir DIR]");
+  if (!name || !/^[\w.-]+$/.test(name)) die("usage: aui new <name> [--template blank|dashboard|decisions|monitor|brief] [--dir DIR]");
   const tpl = String(flags.template ?? "dashboard");
   const src = TEMPLATES[tpl];
   if (!src) die(`unknown template ${tpl}; choose ${Object.keys(TEMPLATES).join(", ")}`);
@@ -356,7 +359,7 @@ async function withTempServer<T>(file: string, flags: Flags, fn: (url: string, s
 
 async function cmdCheck(pos: string[], flags: Flags) {
   if (!pos.length) die("usage: aui check <file.tsx...>");
-  const { typecheck } = await import("./check");
+  const { typecheck, boardReport } = await import("./check");
   const { screenshot } = await import("./shot");
   let failed = false;
   const outDir = resolve(String(flags.out ?? join(auiHome(), "shots")));
@@ -382,6 +385,15 @@ async function cmdCheck(pos: string[], flags: Flags) {
         const tail = page.logTail.slice(-8).join("\n");
         if (tail) console.log(tail.replace(/^/gm, "        "));
       } else console.log(`render  ok (v${page.v}, ${page.html.length} bytes html, ${page.tasks.length} task(s))`);
+      if (page.status === "running") {
+        const br = boardReport(page.html);
+        if (br.boards) {
+          const errs = br.issues.filter((i) => i.level === "error").length, warns = br.issues.filter((i) => i.level === "warn").length;
+          console.log(`boards  ${br.boards} board(s), ${br.nodes} box(es): ${errs} error(s), ${warns} warning(s)${br.issues.length - errs - warns ? `, ${br.issues.length - errs - warns} note(s)` : ""}`);
+          for (const i of br.issues) console.log(`        ${i.level.padEnd(5)} ${i.code}: ${i.msg}`);
+          if (errs || (warns && flags.strict)) failed = true;
+        }
+      }
       for (const t of page.tasks) console.log(`task    ${t.kind} ${t.name}: ${t.status}${t.status === "error" ? ` — ${t.lastError}` : ""} (runs=${t.runs})`);
       if (taskErrors.length) failed = true;
       if (!flags["no-shot"] && page.status === "running") {

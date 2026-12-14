@@ -55,6 +55,7 @@ aui wait --page release --name ship  # Agent 阻塞等待，人选完后输出 {
   第二批：浮层（`Dialog` 对话框——手机上是底部面板、`AlertDialog` 确认框、`Popover`、`Tooltip`、`HoverCard`），人和媒体（`Avatar`、`AvatarGroup` 叠放头像、`Image`、`Gallery` 相册 + 双指缩放灯箱、`Compare` 改前改后对比滑块、`Upload` 上传——文件存到页面目录，路径进动作日志），
   代码（`CodeBlock` 高亮 / 行号 / 折叠 / 复制、`Diff` 统一或并排、`Tree` 文件树），状态条（`Tracker` 在线率色块、`BarList`、`CategoryBar`），列表与数字（`PullRefresh` 下拉刷新、`InfiniteList` 无限滚动、`NumberInput`、`Stepper`），
   Agent 视图（`Trace` 运行轨迹：步骤 / 工具调用 / 耗时、`Message` + `MessageList` 流式消息自动贴底、`ProgressSteps` 发布 / 审批流程步骤条）。
+- **架构画板与可下钻汇报（v0.4）**：`Board` 用网格摆框，画白板风格的架构图——固定配色语义（主角 / 核心 / 已有 / 直接交互 / 待定 / 次要，深浅色）、可嵌套的分组框、绕开框的横竖走线和线上胶囊、汇合点与回流线、自动图例和结论——`lintBoard()`（`aui check` 会跑）检查斜线、重叠、线穿框 / 标题、文字过密。`BoardDeck` 把几张画板做成汇报：视角切换、点框以点击处为中心放大下钻子画板、面包屑 / Esc / `#board=` 深链、跳转下拉、现状 / 目标 / 仅本周变更图层、缩放 / 全屏 / 打印 / 导出 SVG、手机大纲、详情抽屉。`FlowSheet` 是好读的子页（流程卡、职责表、结论）。演示：[`examples/board-demo.tsx`](examples/board-demo.tsx)；`aui new <名字> --template brief`。
 - **样式覆写四层**：主题变量（`export const theme` 或 `~/.aui/theme.css`）、任意组件的 `class`（tailwind-merge 合并，后写的赢）、内部部件 `classes`、`data-aui` / `data-part` 选择器 + 页面 `export const css`。
 - **其他机器的数据**：`POST /api/ingest/<kind>` 推送，页面用 `ingest(kind)` 读；格式和 hub 采集脚本见 [`docs/INGEST.md`](docs/INGEST.md)、[`hub/`](hub)。
 - **Agent 回路**：`aui wait --where project=… --where agent=…`、`--name '前缀*'`；记录里带所选选项的文字（`valueLabel`）。
@@ -119,7 +120,7 @@ aui wait --page hello             # Agent 这边：阻塞到人点了什么，�
 
 | 命令 | 说明 |
 |---|---|
-| `aui new <名字> [--template blank\|dashboard\|decisions\|monitor] [--dir 目录]` | 从模板新建页面（并写 `tsconfig.json` 供编辑器识别类型） |
+| `aui new <名字> [--template blank\|dashboard\|decisions\|monitor\|brief] [--dir 目录]` | 从模板新建页面（并写 `tsconfig.json` 供编辑器识别类型）；`brief` = 可下钻的架构画板汇报 |
 | `aui dev <文件\|目录> [--port 7791]` | 热重载，日志打在终端 |
 | `aui serve <目录\|文件...> [--port 7790] [--host H,...] [--token] [--no-watch]` | 托管多个页面；页面进程崩溃按退避自动重启；文件改动自动重载 |
 | `aui check <文件...> [--out 目录] [--width 390]` | 类型检查、渲染一遍（等首批数据）、无头浏览器截深浅色两张手机截图 |

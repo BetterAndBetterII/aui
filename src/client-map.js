@@ -464,8 +464,14 @@
     } else {
       var node = g.target.closest && g.target.closest("[data-n]"), host = node && node.closest("[data-aui-change]");
       if (host) {
-        var lb = node.querySelector(".aui-nl");
+        var lb = node.querySelector(".aui-nl, .bd-t");
         A.send(host, host.getAttribute("data-aui-change"), { value: node.getAttribute("data-n"), valueLabel: lb ? lb.textContent : undefined });
+        return;
+      }
+      // anything else marked data-tap (board boxes that drill / open a drawer): a tap event at the tap point
+      var hit = g.target.closest && g.target.closest("[data-tap]");
+      if (hit) {
+        hit.dispatchEvent(new CustomEvent("aui:tap", { bubbles: true, detail: { x: e.clientX, y: e.clientY } }));
         return;
       }
     }
@@ -921,6 +927,8 @@
       if (s < v.k0) return { k: v.k0, x: 8, y: 8 };
     }
     var c = fitBox([0, 0, v.Wc, v.Hc], v.W, v.H, p, v.k0 || 0.05, 1.25, true);
+    // data-top (PanZoom `top`): on phones a fitted picture starts under the top edge, the free space goes below it
+    if (v.el.hasAttribute("data-top") && v.W < 1024) c.y = Math.min(c.y, p[0]);
     v.fitK = c.k;
     return c;
   }
