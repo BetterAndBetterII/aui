@@ -1,9 +1,8 @@
 import { test, expect, describe, beforeEach } from "bun:test";
 import { normalize, innerHtml } from "../src/render";
 import { setLang } from "../src/i18n";
-import { layoutBoard, lintBoard, lintBoardLayout, textW, wrapText, segHitsBox, boxesOverlap, inflate, CAP_H, type BoardSpec, type BoardLayout, type Pt } from "../src/board-layout";
+import { layoutBoard, lintBoard, lintBoardLayout, boardReport, textW, wrapText, segHitsBox, boxesOverlap, inflate, CAP_H, type BoardSpec, type BoardLayout, type Pt } from "../src/board-layout";
 import { Board, BoardDeck, FlowSheet, BoardSvg } from "../src/board";
-import { boardReport } from "../src/check";
 import clientBoard from "../src/client-board.js" with { type: "text" };
 import demoPage from "../examples/board-demo";
 import briefSrc from "../templates/brief.tsx" with { type: "text" };

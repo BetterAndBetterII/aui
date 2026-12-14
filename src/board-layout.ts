@@ -1364,3 +1364,29 @@ function overlapLen(p: Pt, q: Pt, r: Pt, s: Pt): number {
 export function lintBoard(spec: BoardSpec, lang: "zh" | "en" = "zh"): BoardIssue[] {
   return layoutBoard(spec, lang).issues;
 }
+
+export interface BoardReport {
+  /** boards found (a BoardDeck counts each of its boards) */
+  boards: number;
+  /** boxes on them */
+  nodes: number;
+  issues: { level: "error" | "warn" | "info"; code: string; msg: string }[];
+}
+const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+/** lintBoard() results of every <Board> / <BoardDeck> in a rendered page (they carry them as data-bd-* attributes);
+ *  used by `aui check`. Kept here, free of build artifacts, so tests can import it. */
+export function boardReport(html: string): BoardReport {
+  const out: BoardReport = { boards: 0, nodes: 0, issues: [] };
+  for (const m of html.matchAll(/<div\b[^>]*\bdata-aui="(board|boarddeck)"[^>]*>/g)) {
+    const tag = m[0];
+    const attr = (n: string) => new RegExp(`\\b${n}="([^"]*)"`).exec(tag)?.[1];
+    out.boards += m[1] === "boarddeck" ? Number(attr("data-bd-boards") ?? 0) : 1;
+    out.nodes += Number(attr("data-bd-n") ?? 0);
+    const lint = attr("data-bd-lint");
+    if (lint)
+      try {
+        for (const i of JSON.parse(unesc(lint)) as { l: "error" | "warn" | "info"; c: string; m: string }[]) out.issues.push({ level: i.l, code: i.c, msg: i.m });
+      } catch {}
+  }
+  return out;
+}

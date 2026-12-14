@@ -359,7 +359,8 @@ async function withTempServer<T>(file: string, flags: Flags, fn: (url: string, s
 
 async function cmdCheck(pos: string[], flags: Flags) {
   if (!pos.length) die("usage: aui check <file.tsx...>");
-  const { typecheck, boardReport } = await import("./check");
+  const { typecheck } = await import("./check");
+  const { boardReport } = await import("./board-layout");
   const { screenshot } = await import("./shot");
   let failed = false;
   const outDir = resolve(String(flags.out ?? join(auiHome(), "shots")));
