@@ -55,6 +55,7 @@ aui wait --page release --name ship  # Agent blocks until the person decides →
   Second batch: overlays (`Dialog` — bottom sheet on phones —, `AlertDialog`, `Popover`, `Tooltip`, `HoverCard`), people and media (`Avatar`, `AvatarGroup`, `Image`, `Gallery` with a pinch-zoom lightbox, `Compare` before / after slider, `Upload` — files land in the page's folder and the action log gets their paths),
   code (`CodeBlock` with highlighting / line numbers / fold / copy, `Diff` unified or side by side, `Tree` file tree), status strips (`Tracker`, `BarList`, `CategoryBar`), feeds and numbers (`PullRefresh`, `InfiniteList`, `NumberInput`, `Stepper`),
   agent views (`Trace` run steps / tool calls / timings, `Message` + `MessageList` streaming transcript that sticks to the bottom, `ProgressSteps` release / approval flow).
+- **Architecture boards and drill-down reports (v0.4)**: `Board` draws a whiteboard-style diagram from a grid of boxes — fixed colour roles (protagonist / core / existing / direct / to-do / secondary, light and dark), frames that nest, orthogonal lines that route around boxes with label capsules, junctions and loops, an automatic legend and conclusion — and `lintBoard()` (run by `aui check`) flags slanted lines, overlaps, lines through boxes or titles and crowded text. `BoardDeck` turns several boards into a report: view switch, tap a box to zoom into its sub-board, breadcrumbs / Esc / `#board=` deep links, jump list, 现状 / 目标 / 仅本周变更 layers, zoom / full screen / print / SVG export, a phone outline, and detail drawers. `FlowSheet` is the readable sub-page (steps, role table, conclusion). Demo: [`examples/board-demo.tsx`](examples/board-demo.tsx); `aui new <name> --template brief`.
 - **Style overrides in four layers**: theme variables (`export const theme` or `~/.aui/theme.css`), `class` on any component (merged with tailwind-merge — later wins), `classes` for inner parts, and `data-aui` / `data-part` selectors for page CSS (`export const css`).
 - **Data from machines aui can't reach**: `POST /api/ingest/<kind>` + `ingest(kind)` in pages; format and a hub collector script in [`docs/INGEST.md`](docs/INGEST.md) and [`hub/`](hub).
 - **Agent loop details**: `aui wait --where project=… --where agent=…`, `--name 'prefix*'`; each record carries the chosen option's label (`valueLabel`).
@@ -73,14 +74,14 @@ curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/instal
 curl -fsSL https://raw.githubusercontent.com/BetterAndBetterII/aui/master/install.sh | sh -s -- --skill
 ```
 
-Options: `--version v0.3.0` (a specific release), `--dir DIR` (instead of `~/.local/bin`), `--skill`,
+Options: `--version v0.4.0` (a specific release), `--dir DIR` (instead of `~/.local/bin`), `--skill`,
 `--skill-dir DIR` (repeatable). Make sure the install dir is on your `PATH`.
 
 **Manual download**: pick `aui-<os>-<arch>` from the [latest release](https://github.com/BetterAndBetterII/aui/releases/latest),
 check it against `SHA256SUMS`, make it executable:
 
 ```sh
-v=v0.3.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
+v=v0.4.0; t=linux-x64          # linux-x64 | linux-arm64 | darwin-arm64 | darwin-x64
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/aui-$t
 curl -fLO https://github.com/BetterAndBetterII/aui/releases/download/$v/SHA256SUMS
 grep " aui-$t\$" SHA256SUMS | sha256sum -c -      # macOS: shasum -a 256 -c
@@ -125,7 +126,7 @@ pages, data sources, the phone layout rules, components, charts, decision cards 
 
 | Command | |
 |---|---|
-| `aui new <name> [--template blank\|dashboard\|decisions\|monitor] [--dir DIR]` | new page from a template (+ `tsconfig.json` for editor types) |
+| `aui new <name> [--template blank\|dashboard\|decisions\|monitor\|brief] [--dir DIR]` | new page from a template (+ `tsconfig.json` for editor types); `brief` = architecture boards with drill-down |
 | `aui dev <file\|dir> [--port 7791]` | hot reload, logs in the terminal |
 | `aui serve <dir\|file...> [--port 7790] [--host H,...] [--token] [--no-watch]` | host all pages; restarts crashed pages with backoff; reloads changed files |
 | `aui check <file...> [--out DIR] [--width 390]` | type-check, render once (waits for first data), headless screenshots light + dark |

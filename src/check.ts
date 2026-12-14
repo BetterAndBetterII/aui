@@ -87,3 +87,4 @@ export async function typecheck(files: string[]): Promise<TypeResult> {
   const errors = (output.match(/error TS\d+|code="TS\d+"/g) ?? []).length;
   return { ok: code === 0, output, errors };
 }
+

@@ -23,4 +23,6 @@ export * from "./code";
 export * from "./stats";
 export * from "./controls";
 export * from "./agent";
+// v0.4: whiteboard architecture boards, the report shell around them, flow sheets
+export * from "./board";
 export { t, lang, tz } from "./i18n";
